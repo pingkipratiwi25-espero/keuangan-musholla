@@ -1235,7 +1235,7 @@ function renderCatatTransaksi() {
             <label for="tx-amount" class="font-label text-label-md text-light-on-surface">Nominal (Rp)</label>
             <div class="relative flex items-center">
               <span class="absolute left-3 font-label text-label-lg text-light-on-surface-variant">Rp</span>
-              <input id="tx-amount" type="number" min="100" step="100" placeholder="150000" value="${esc(d.nominal)}" oninput="updateTxDraftField('nominal', this.value)" required class="w-full pl-10 pr-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg tabular-nums focus:border-emerald-brand focus:ring-emerald-bright">
+              <input id="tx-amount" type="number" min="100" step="100" placeholder="15.000" value="${esc(d.nominal)}" oninput="updateTxDraftField('nominal', this.value)" required class="w-full pl-10 pr-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg tabular-nums focus:border-emerald-brand focus:ring-emerald-bright">
             </div>
           </div>
         </div>
