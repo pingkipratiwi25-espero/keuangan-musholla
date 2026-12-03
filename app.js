@@ -311,6 +311,15 @@ async function loadRouteData() {
  * LAYOUT SHELL (DESKTOP SIDEBAR + MOBILE NAV)
  * ========================================================================== */
 
+function renderAppFooter() {
+  return `
+    <footer class="mt-auto pt-gutter-lg pb-gutter-sm text-center border-t border-light-outline-variant/60">
+      <p class="font-body text-body-sm text-light-on-surface-variant">
+        &copy; 2026 opit_espero. Hak Cipta Dilindungi Allah SWT.
+      </p>
+    </footer>`;
+}
+
 function renderShell(activeRoute, contentHtml) {
   const isAdmin = STATE.user?.role === 'admin';
   const navItems = [
@@ -400,6 +409,7 @@ function renderShell(activeRoute, contentHtml) {
       <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
         ${STATE.loading ? renderLoadingBar() : ''}
         ${contentHtml}
+        ${renderAppFooter()}
       </div>
     </main>
 
@@ -445,7 +455,7 @@ function renderLoadingBar() {
 
 function renderLogin() {
   return `
-  <div class="min-h-screen relative flex items-center justify-center p-gutter-md lg:p-gutter-lg overflow-hidden bg-gradient-to-br from-light-primary-container via-light-surface to-light-secondary-container">
+  <div class="min-h-screen relative flex flex-col items-center justify-center p-gutter-md lg:p-gutter-lg overflow-hidden bg-gradient-to-br from-light-primary-container via-light-surface to-light-secondary-container">
     <main class="relative z-10 w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl shadow-lg flex flex-col gap-gutter-lg">
       <header class="flex flex-col items-center text-center gap-gutter-sm">
         ${renderBrandLogoImg('w-16 h-16')}
@@ -487,6 +497,11 @@ function renderLogin() {
         </a>
       </div>
     </main>
+    <footer class="relative z-10 mt-gutter-lg text-center">
+      <p class="font-body text-body-sm text-light-on-surface-variant">
+        &copy; 2026 opit_espero. Hak Cipta Dilindungi Allah SWT.
+      </p>
+    </footer>
   </div>`;
 }
 
@@ -1500,6 +1515,7 @@ function renderTransparansi() {
           <span class="font-label text-label-lg text-light-on-surface">${esc(STATE.settings.nama_bendahara)}</span>
         </div>
       </footer>
+      ${renderAppFooter()}
     </main>
   </div>`;
 }
