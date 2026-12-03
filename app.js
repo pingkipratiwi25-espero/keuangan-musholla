@@ -8,6 +8,390 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbzrtqtvCyqSQWQOwzJVqZx5
 const PUBLIC_BASE_URL = 'https://pingkipratiwi25-espero.github.io/keuangan-musholla/#/transparansi';
 const DEFAULT_LOGO = 'logo-annur.webp';
 
+const THEMES = {
+  emerald: {
+    id: 'emerald',
+    name: 'Musholla Amanah',
+    desc: 'Hijau zamrud klasik & terang',
+    swatches: ['#006948', '#059669', '#F8FAFC'],
+    dark: false,
+    primaryHex: '#006948',
+    primaryRgb: [0, 105, 72],
+    vars: {
+      '--c-primary': '0 105 72',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '209 250 229',
+      '--c-on-primary-container': '0 56 37',
+      '--c-brand': '5 150 105',
+      '--c-bright': '16 185 129',
+      '--c-secondary': '62 103 83',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '226 242 232',
+      '--c-on-secondary-container': '30 58 43',
+      '--c-tertiary': '15 118 110',
+      '--c-tertiary-container': '204 251 241',
+      '--c-on-tertiary-container': '19 78 74',
+      '--c-surface': '248 250 252',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '241 245 249',
+      '--c-surface-container': '233 238 245',
+      '--c-surface-container-high': '226 232 240',
+      '--c-surface-container-highest': '203 213 225',
+      '--c-on-surface': '15 23 42',
+      '--c-on-surface-variant': '71 85 105',
+      '--c-outline': '100 116 139',
+      '--c-outline-variant': '226 232 240'
+    }
+  },
+  pollux: {
+    id: 'pollux',
+    name: 'Pollux UI',
+    desc: 'Ungu cerah, biru & hijau segar',
+    swatches: ['#844FC1', '#3B86D1', '#21BF06'],
+    dark: false,
+    primaryHex: '#844FC1',
+    primaryRgb: [132, 79, 193],
+    vars: {
+      '--c-primary': '132 79 193',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '243 232 255',
+      '--c-on-primary-container': '76 29 149',
+      '--c-brand': '109 62 171',
+      '--c-bright': '59 134 209',
+      '--c-secondary': '59 134 209',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '224 242 254',
+      '--c-on-secondary-container': '12 74 110',
+      '--c-tertiary': '33 191 6',
+      '--c-tertiary-container': '220 252 231',
+      '--c-on-tertiary-container': '20 83 45',
+      '--c-surface': '248 249 250',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '241 243 247',
+      '--c-surface-container': '232 235 242',
+      '--c-surface-container-high': '222 226 230',
+      '--c-surface-container-highest': '206 212 218',
+      '--c-on-surface': '28 31 46',
+      '--c-on-surface-variant': '108 114 147',
+      '--c-outline': '108 114 147',
+      '--c-outline-variant': '226 229 236'
+    }
+  },
+  stellar: {
+    id: 'stellar',
+    name: 'Stellar Contrast',
+    desc: 'Gelap elegan & aksen hijau cerah',
+    swatches: ['#181824', '#38CE3C', '#FF4D6B'],
+    dark: false,
+    primaryHex: '#181824',
+    primaryRgb: [24, 24, 36],
+    vars: {
+      '--c-primary': '24 24 36',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '226 232 240',
+      '--c-on-primary-container': '24 24 36',
+      '--c-brand': '40 167 69',
+      '--c-bright': '56 206 60',
+      '--c-secondary': '56 206 60',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '220 252 231',
+      '--c-on-secondary-container': '20 83 45',
+      '--c-tertiary': '142 50 233',
+      '--c-tertiary-container': '243 232 255',
+      '--c-on-tertiary-container': '88 28 135',
+      '--c-surface': '244 245 247',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '238 240 244',
+      '--c-surface-container': '229 231 235',
+      '--c-surface-container-high': '218 222 228',
+      '--c-surface-container-highest': '203 213 225',
+      '--c-on-surface': '24 24 36',
+      '--c-on-surface-variant': '92 98 116',
+      '--c-outline': '113 118 136',
+      '--c-outline-variant': '224 227 234'
+    }
+  },
+  skydash: {
+    id: 'skydash',
+    name: 'Skydash Blue',
+    desc: 'Gradasi biru minimalis & bersih',
+    swatches: ['#4B49AC', '#7DA0FA', '#F5F7FF'],
+    dark: false,
+    primaryHex: '#4B49AC',
+    primaryRgb: [75, 73, 172],
+    vars: {
+      '--c-primary': '75 73 172',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '224 231 255',
+      '--c-on-primary-container': '49 46 129',
+      '--c-brand': '99 102 241',
+      '--c-bright': '125 160 250',
+      '--c-secondary': '121 120 233',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '238 242 255',
+      '--c-on-secondary-container': '55 48 163',
+      '--c-tertiary': '243 121 126',
+      '--c-tertiary-container': '255 228 230',
+      '--c-on-tertiary-container': '159 18 57',
+      '--c-surface': '245 247 255',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '238 242 252',
+      '--c-surface-container': '226 232 248',
+      '--c-surface-container-high': '216 223 242',
+      '--c-surface-container-highest': '199 210 234',
+      '--c-on-surface': '31 41 55',
+      '--c-on-surface-variant': '75 85 99',
+      '--c-outline': '107 114 128',
+      '--c-outline-variant': '220 226 242'
+    }
+  },
+  azia: {
+    id: 'azia',
+    name: 'Azia Aquamarine',
+    desc: 'Aquamarine segar & aksen biru',
+    swatches: ['#008B8B', '#5B47FB', '#F10075'],
+    dark: false,
+    primaryHex: '#008B8B',
+    primaryRgb: [0, 139, 139],
+    vars: {
+      '--c-primary': '0 139 139',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '204 251 241',
+      '--c-on-primary-container': '17 94 89',
+      '--c-brand': '0 168 168',
+      '--c-bright': '91 71 251',
+      '--c-secondary': '91 71 251',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '237 233 254',
+      '--c-on-secondary-container': '76 29 149',
+      '--c-tertiary': '241 0 117',
+      '--c-tertiary-container': '252 231 243',
+      '--c-on-tertiary-container': '157 23 77',
+      '--c-surface': '248 250 252',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '240 247 247',
+      '--c-surface-container': '228 240 240',
+      '--c-surface-container-high': '216 230 232',
+      '--c-surface-container-highest': '196 214 218',
+      '--c-on-surface': '28 39 60',
+      '--c-on-surface-variant': '89 104 130',
+      '--c-outline': '121 135 161',
+      '--c-outline-variant': '221 230 236'
+    }
+  },
+  purple: {
+    id: 'purple',
+    name: 'Purple Trio',
+    desc: 'Ungu lilac, pirus & biru lembut',
+    swatches: ['#9A55FF', '#1BCFB4', '#4BCBEB'],
+    dark: false,
+    primaryHex: '#9A55FF',
+    primaryRgb: [154, 85, 255],
+    vars: {
+      '--c-primary': '140 68 245',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '243 232 255',
+      '--c-on-primary-container': '88 28 135',
+      '--c-brand': '154 85 255',
+      '--c-bright': '27 207 180',
+      '--c-secondary': '27 207 180',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '204 251 241',
+      '--c-on-secondary-container': '19 78 74',
+      '--c-tertiary': '75 203 235',
+      '--c-tertiary-container': '224 242 254',
+      '--c-on-tertiary-container': '12 74 110',
+      '--c-surface': '242 237 243',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '247 243 249',
+      '--c-surface-container': '236 229 240',
+      '--c-surface-container-high': '226 218 232',
+      '--c-surface-container-highest': '212 201 220',
+      '--c-on-surface': '52 58 64',
+      '--c-on-surface-variant': '108 117 125',
+      '--c-outline': '134 142 150',
+      '--c-outline-variant': '228 220 234'
+    }
+  },
+  staradmin: {
+    id: 'staradmin',
+    name: 'Star Admin Warm',
+    desc: 'Cokelat hangat & abu-abu Athens',
+    swatches: ['#6E4E37', '#A47148', '#F4F5F7'],
+    dark: false,
+    primaryHex: '#6E4E37',
+    primaryRgb: [110, 78, 55],
+    vars: {
+      '--c-primary': '110 78 55',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '245 235 224',
+      '--c-on-primary-container': '74 49 32',
+      '--c-brand': '140 98 67',
+      '--c-bright': '164 113 72',
+      '--c-secondary': '141 110 99',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '239 235 233',
+      '--c-on-secondary-container': '78 52 46',
+      '--c-tertiary': '59 130 246',
+      '--c-tertiary-container': '219 234 254',
+      '--c-on-tertiary-container': '30 64 175',
+      '--c-surface': '244 245 247',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '236 238 242',
+      '--c-surface-container': '226 229 235',
+      '--c-surface-container-high': '214 218 226',
+      '--c-surface-container-highest': '196 202 212',
+      '--c-on-surface': '31 35 40',
+      '--c-on-surface-variant': '87 96 106',
+      '--c-outline': '110 119 129',
+      '--c-outline-variant': '222 225 230'
+    }
+  },
+  justdo: {
+    id: 'justdo',
+    name: 'JustDo Dodger Blue',
+    desc: 'Biru Dodger modern & profesional',
+    swatches: ['#1E90FF', '#0B63CE', '#F4F7FC'],
+    dark: false,
+    primaryHex: '#1E90FF',
+    primaryRgb: [30, 144, 255],
+    vars: {
+      '--c-primary': '24 119 242',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '219 234 254',
+      '--c-on-primary-container': '30 58 138',
+      '--c-brand': '30 144 255',
+      '--c-bright': '56 189 248',
+      '--c-secondary': '14 116 144',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '224 242 254',
+      '--c-on-secondary-container': '12 74 110',
+      '--c-tertiary': '16 185 129',
+      '--c-tertiary-container': '209 250 229',
+      '--c-on-tertiary-container': '6 95 70',
+      '--c-surface': '244 247 252',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '235 241 250',
+      '--c-surface-container': '224 232 246',
+      '--c-surface-container-high': '210 222 240',
+      '--c-surface-container-highest': '191 207 230',
+      '--c-on-surface': '15 23 42',
+      '--c-on-surface-variant': '71 85 105',
+      '--c-outline': '100 116 139',
+      '--c-outline-variant': '218 227 240'
+    }
+  },
+  plusadmin: {
+    id: 'plusadmin',
+    name: 'Plus Admin Green',
+    desc: 'Hijau Karibia & biru dinamis',
+    swatches: ['#00A86B', '#3F50F6', '#F8F9FA'],
+    dark: false,
+    primaryHex: '#00A86B',
+    primaryRgb: [0, 168, 107],
+    vars: {
+      '--c-primary': '0 168 107',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '209 250 229',
+      '--c-on-primary-container': '6 78 59',
+      '--c-brand': '0 210 132',
+      '--c-bright': '63 80 246',
+      '--c-secondary': '63 80 246',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '224 231 255',
+      '--c-on-secondary-container': '49 46 129',
+      '--c-tertiary': '255 77 109',
+      '--c-tertiary-container': '255 228 230',
+      '--c-on-tertiary-container': '159 18 57',
+      '--c-surface': '248 249 250',
+      '--c-surface-card': '255 255 255',
+      '--c-surface-low': '239 242 246',
+      '--c-surface-container': '229 233 238',
+      '--c-surface-container-high': '218 224 230',
+      '--c-surface-container-highest': '200 208 216',
+      '--c-on-surface': '23 23 30',
+      '--c-on-surface-variant': '82 90 104',
+      '--c-outline': '113 122 138',
+      '--c-outline-variant': '226 230 236'
+    }
+  },
+  corona: {
+    id: 'corona',
+    name: 'Corona Dark',
+    desc: 'Mode gelap elegan & hijau Malachite',
+    swatches: ['#191C24', '#00D25B', '#FFAB00'],
+    dark: true,
+    primaryHex: '#00D25B',
+    primaryRgb: [0, 168, 72],
+    vars: {
+      '--c-primary': '0 185 80',
+      '--c-on-primary': '255 255 255',
+      '--c-primary-container': '20 65 44',
+      '--c-on-primary-container': '134 239 172',
+      '--c-brand': '0 210 91',
+      '--c-bright': '255 171 0',
+      '--c-secondary': '0 144 231',
+      '--c-on-secondary': '255 255 255',
+      '--c-secondary-container': '23 48 74',
+      '--c-on-secondary-container': '147 197 253',
+      '--c-tertiary': '255 171 0',
+      '--c-tertiary-container': '66 48 16',
+      '--c-on-tertiary-container': '253 224 71',
+      '--c-success': '52 211 153',
+      '--c-success-container': '16 64 48',
+      '--c-on-success-container': '167 243 208',
+      '--c-warning': '251 191 36',
+      '--c-warning-container': '69 48 16',
+      '--c-on-warning-container': '253 230 138',
+      '--c-error': '252 100 108',
+      '--c-error-container': '76 24 30',
+      '--c-on-error-container': '254 202 202',
+      '--c-surface': '15 16 21',
+      '--c-surface-card': '25 28 36',
+      '--c-surface-low': '33 37 48',
+      '--c-surface-container': '42 47 61',
+      '--c-surface-container-high': '52 58 74',
+      '--c-surface-container-highest': '66 74 94',
+      '--c-on-surface': '241 245 249',
+      '--c-on-surface-variant': '156 163 175',
+      '--c-outline': '107 114 128',
+      '--c-outline-variant': '44 49 64'
+    }
+  }
+};
+
+function getActiveTheme() {
+  return THEMES[STATE.settings.theme] || THEMES.emerald;
+}
+
+function applyTheme(themeId) {
+  const theme = THEMES[themeId] || THEMES.emerald;
+  const root = document.documentElement;
+  const defaults = THEMES.emerald.vars;
+  Object.keys(defaults).forEach(k => root.style.setProperty(k, defaults[k]));
+  root.style.setProperty('--c-success', '4 120 87');
+  root.style.setProperty('--c-success-container', '209 250 229');
+  root.style.setProperty('--c-on-success-container', '6 95 70');
+  root.style.setProperty('--c-warning', '180 83 9');
+  root.style.setProperty('--c-warning-container', '254 243 199');
+  root.style.setProperty('--c-on-warning-container', '146 64 14');
+  root.style.setProperty('--c-error', '186 26 26');
+  root.style.setProperty('--c-error-container', '254 226 226');
+  root.style.setProperty('--c-on-error-container', '153 27 27');
+  Object.entries(theme.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  root.classList.toggle('theme-dark', Boolean(theme.dark));
+  localStorage.setItem('musholla_theme', theme.id);
+}
+
+function selectTheme(themeId) {
+  if (!THEMES[themeId]) return;
+  STATE.settings.theme = themeId;
+  applyTheme(themeId);
+  render();
+  showToast(`Tema "${THEMES[themeId].name}" diterapkan. Klik Simpan Pengaturan untuk menyimpan ke Spreadsheet.`);
+}
+
+
 function getLocalToday() {
   const d = new Date();
   const y = d.getFullYear();
@@ -63,7 +447,8 @@ const STATE = {
     nama_kepsek: 'Kepala SMP Negeri 2 Tumpang',
     nama_bendahara: 'Bendahara Musholla',
     logo_url: DEFAULT_LOGO,
-    qr_scan_count: '0'
+    qr_scan_count: '0',
+    theme: localStorage.getItem('musholla_theme') || 'emerald'
   },
   summary: {
     totalPemasukan: 0,
@@ -295,11 +680,13 @@ async function loadRouteData() {
       STATE.summary = data.summary || STATE.summary;
       STATE.transactions = data.transactions || [];
       STATE.settings = Object.assign(STATE.settings, data.settings || {});
+      applyTheme(STATE.settings.theme);
     } else {
       const data = await apiGet('getDashboard');
       STATE.summary = data.summary || STATE.summary;
       STATE.transactions = data.transactions || [];
       STATE.settings = Object.assign(STATE.settings, data.settings || {});
+      applyTheme(STATE.settings.theme);
       if (data.user) {
         STATE.user = data.user;
         localStorage.setItem('musholla_user', JSON.stringify(data.user));
@@ -828,7 +1215,7 @@ function renderDashboardQr() {
   const el = document.getElementById('dash-qr-mini');
   if (!el || typeof QRCode === 'undefined') return;
   el.innerHTML = '';
-  new QRCode(el, { text: PUBLIC_BASE_URL, width: 70, height: 70, colorDark: '#006948', colorLight: '#ffffff' });
+  new QRCode(el, { text: PUBLIC_BASE_URL, width: 70, height: 70, colorDark: getActiveTheme().primaryHex, colorLight: '#ffffff' });
 }
 
 /* ============================================================================
@@ -1857,6 +2244,41 @@ function renderPengaturan() {
         </div>
       </section>
 
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-gutter-sm border-b border-light-outline-variant">
+          <div>
+            <h2 class="font-headline text-title-md text-light-on-surface">Tema Tampilan Aplikasi</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Pilih palet warna tampilan aplikasi sesuai keinginan. Klik kartu untuk pratinjau langsung, lalu simpan pengaturan.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
+            Aktif: ${esc(getActiveTheme().name)}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+          ${Object.values(THEMES).map(t => {
+            const active = (STATE.settings.theme || 'emerald') === t.id;
+            return `
+              <button type="button" onclick="selectTheme('${t.id}')" class="text-left p-3 rounded-md border transition-all flex flex-col gap-2 ${active
+                ? 'border-light-primary bg-light-primary-container/35 ring-2 ring-light-primary/30'
+                : 'border-light-outline-variant bg-light-surface-container-low hover:border-light-primary/60'}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    ${t.swatches.map(hex => `<span class="w-4 h-4 rounded-full border border-black/15 inline-block" style="background-color:${hex};"></span>`).join('')}
+                  </div>
+                  ${active
+                    ? `<span class="inline-flex items-center gap-0.5 text-light-primary font-label text-label-sm"><span class="material-symbols-outlined text-[15px]">check_circle</span>Aktif</span>`
+                    : (t.dark ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-label text-[10px]">Dark</span>` : '')}
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-on-surface">${esc(t.name)}</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">${esc(t.desc)}</span>
+                </div>
+              </button>`;
+          }).join('')}
+        </div>
+      </section>
+
       <div class="flex justify-end">
         <button id="btn-save-settings" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-emerald-brand font-label text-label-lg">
           <span class="material-symbols-outlined text-[18px]">save</span>
@@ -1880,10 +2302,12 @@ async function saveSettingsForm(e) {
       email_sekolah: document.getElementById('set-email').value.trim(),
       alamat_sekolah: document.getElementById('set-address').value.trim(),
       nama_kepsek: document.getElementById('set-kepsek').value.trim(),
-      nama_bendahara: document.getElementById('set-bend').value.trim()
+      nama_bendahara: document.getElementById('set-bend').value.trim(),
+      theme: STATE.settings.theme || 'emerald'
     };
     const res = await apiPost('saveSettings', { payload });
     STATE.settings = Object.assign(STATE.settings, res.data || payload);
+    applyTheme(STATE.settings.theme);
     showToast('Pengaturan sekolah berhasil diperbarui.');
     render();
   } catch (err) {
@@ -1904,7 +2328,7 @@ function openQrModal() {
   document.getElementById('qr-modal-url').textContent = PUBLIC_BASE_URL;
   canvas.innerHTML = '';
   if (typeof QRCode !== 'undefined') {
-    new QRCode(canvas, { text: PUBLIC_BASE_URL, width: 200, height: 200, colorDark: '#006948', colorLight: '#ffffff' });
+    new QRCode(canvas, { text: PUBLIC_BASE_URL, width: 200, height: 200, colorDark: getActiveTheme().primaryHex, colorLight: '#ffffff' });
   }
   modal.classList.remove('hidden');
 }
@@ -2024,7 +2448,8 @@ async function exportToPdf(isPublic) {
     textX = 36;
   }
 
-  doc.setTextColor(0, 105, 72);
+  const [pr, pg, pb] = getActiveTheme().primaryRgb;
+  doc.setTextColor(pr, pg, pb);
   doc.setFontSize(13);
   doc.setFont(undefined, 'bold');
   doc.text(`LAPORAN KEUANGAN ${s.nama_mushola.toUpperCase()}`, textX, 15);
@@ -2041,7 +2466,7 @@ async function exportToPdf(isPublic) {
   doc.text(addrLines, textX, 26);
 
   const lineY = Math.max(32, 26 + addrLines.length * 4.2 + 2);
-  doc.setDrawColor(0, 105, 72);
+  doc.setDrawColor(pr, pg, pb);
   doc.setLineWidth(0.5);
   doc.line(14, lineY, 196, lineY);
 
@@ -2090,7 +2515,7 @@ async function exportToPdf(isPublic) {
     head: [['No', 'Tanggal', 'Uraian', 'Akun Kas', 'Jenis', 'Nominal', 'Status']],
     body,
     styles: { fontSize: 8 },
-    headStyles: { fillColor: [0, 105, 72] }
+    headStyles: { fillColor: getActiveTheme().primaryRgb }
   });
 
   const finalY = (doc.lastAutoTable?.finalY || 100) + 14;
@@ -2126,4 +2551,5 @@ function render() {
 }
 
 // Boot
+applyTheme(STATE.settings.theme);
 loadRouteData();
