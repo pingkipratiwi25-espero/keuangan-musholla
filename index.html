@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Keuangan Musholla — SMP Negeri 2 Tumpang</title>
   <meta name="description" content="Sistem Pencatatan dan Pelaporan Keuangan Musholla SMP Negeri 2 Tumpang — Transparan, Amanah, Terpisah dari Dana BOS.">
+  <link rel="icon" type="image/webp" href="logo-annur.webp">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script>
     tailwind.config = {
@@ -114,7 +115,6 @@
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700&family=Reddit+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-  <img src="logo-annur.webp" alt="Logo Musholla An Nur SMP Negeri 2 Tumpang" width="150">
   <link rel="icon" type="image/png" href="logo-annur.png" />
   <link rel="apple-touch-icon" href="logo-annur.png" />
   <!-- Libraries for QR, Excel Export, PDF Export -->
@@ -149,7 +149,10 @@
   <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-light-scrim/60 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true">
     <div class="w-full max-w-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col items-center gap-gutter-md text-center shadow-lg">
       <div class="w-full flex items-center justify-between">
-        <h3 class="font-headline text-title-md text-light-on-surface">QR Transparansi Publik</h3>
+        <div class="flex items-center gap-2">
+          <img src="logo-annur.webp" alt="Logo Musholla" class="w-7 h-7 rounded object-cover border border-light-outline-variant">
+          <h3 class="font-headline text-title-md text-light-on-surface">QR Transparansi Publik</h3>
+        </div>
         <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded bg-light-surface-container-low text-light-on-surface inline-flex items-center justify-center">
           <span class="material-symbols-outlined text-[18px]">close</span>
         </button>

@@ -6,6 +6,7 @@
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzrtqtvCyqSQWQOwzJVqZx51ZNVXgAlkg-27b8daxuhnWgGLWBUHx0eeXotOsEhAnQL3Q/exec';
 const PUBLIC_BASE_URL = 'https://pingkipratiwi25-espero.github.io/keuangan-musholla/#/transparansi';
+const DEFAULT_LOGO = 'logo-annur.webp';
 
 function getLocalToday() {
   const d = new Date();
@@ -40,14 +41,13 @@ const STATE = {
   token: localStorage.getItem('musholla_token') || '',
   user: JSON.parse(localStorage.getItem('musholla_user') || 'null'),
   settings: {
-    nama_mushola: 'Musholla An Nur',
+    nama_mushola: 'Musholla An-Nur',
     nama_sekolah: 'SMP Negeri 2 Tumpang',
     email_sekolah: 'espero_tumpang@yaho.co.id',
     alamat_sekolah: 'Jl. Pulungdowo RT. 7 RW. 1 Desa Pulungdowo Kecamatan Tumpang Kabupaten Malang',
     nama_kepsek: 'Kepala SMP Negeri 2 Tumpang',
-    nama_koordinator: 'Koordinator Keagamaan',
     nama_bendahara: 'Bendahara Musholla',
-    logo_url: '',
+    logo_url: DEFAULT_LOGO,
     qr_scan_count: '0'
   },
   summary: {
@@ -81,6 +81,10 @@ const STATE = {
   userRoleFilter: 'all',
   uploadDraft: createEmptyTxDraft()
 };
+
+function getLogoSrc() {
+  return STATE.settings.logo_url || DEFAULT_LOGO;
+}
 
 /* ============================================================================
  * API CLIENT (CORS-FREE GOOGLE APPS SCRIPT)
@@ -225,6 +229,14 @@ function renderTotalsStrip({ totalPemasukan, totalPengeluaran, totalSaldo, subIn
   `;
 }
 
+function renderBrandLogoImg(sizeClass = 'w-10 h-10') {
+  return `
+    <div class="${sizeClass} rounded-md bg-white border border-light-outline-variant flex items-center justify-center shrink-0 overflow-hidden">
+      <img src="${esc(getLogoSrc())}" alt="Logo ${esc(STATE.settings.nama_mushola)}" class="w-full h-full object-contain p-0.5" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
+      <span class="material-symbols-outlined text-[22px] text-light-primary" style="display:none;">mosque</span>
+    </div>`;
+}
+
 /* ============================================================================
  * ROUTER & DATA LOADING
  * ========================================================================== */
@@ -317,11 +329,7 @@ function renderShell(activeRoute, contentHtml) {
     <aside class="hidden lg:flex w-64 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant min-h-screen sticky top-0 h-screen flex-col justify-between p-gutter-lg">
       <div class="flex flex-col gap-gutter-xl">
         <div class="flex items-center gap-gutter-sm">
-          <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0 overflow-hidden">
-            ${STATE.settings.logo_url
-              ? `<img src="${esc(STATE.settings.logo_url)}" alt="Logo" class="w-full h-full object-cover">`
-              : `<span class="material-symbols-outlined text-[22px]">mosque</span>`}
-          </div>
+          ${renderBrandLogoImg('w-10 h-10')}
           <div class="flex flex-col min-w-0">
             <span class="font-headline text-title-md text-light-on-surface leading-tight truncate">${esc(STATE.settings.nama_mushola)}</span>
             <span class="font-body text-body-sm text-light-on-surface-variant truncate">${esc(STATE.settings.nama_sekolah)}</span>
@@ -371,9 +379,7 @@ function renderShell(activeRoute, contentHtml) {
     <!-- Mobile Sticky Top Bar -->
     <header class="lg:hidden sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md py-3 flex items-center justify-between gap-gutter-sm">
       <div class="flex items-center gap-gutter-sm min-w-0">
-        <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[20px]">mosque</span>
-        </div>
+        ${renderBrandLogoImg('w-9 h-9')}
         <div class="flex flex-col min-w-0">
           <span class="font-headline text-title-md text-light-on-surface truncate">${esc(STATE.settings.nama_mushola)}</span>
           <span class="font-body text-body-sm text-light-on-surface-variant truncate">${esc(STATE.settings.nama_sekolah)} • Non-BOS</span>
@@ -442,9 +448,7 @@ function renderLogin() {
   <div class="min-h-screen relative flex items-center justify-center p-gutter-md lg:p-gutter-lg overflow-hidden bg-gradient-to-br from-light-primary-container via-light-surface to-light-secondary-container">
     <main class="relative z-10 w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg lg:p-gutter-xl shadow-lg flex flex-col gap-gutter-lg">
       <header class="flex flex-col items-center text-center gap-gutter-sm">
-        <div class="w-12 h-12 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
-          <span class="material-symbols-outlined text-[26px]">mosque</span>
-        </div>
+        ${renderBrandLogoImg('w-16 h-16')}
         <div class="flex flex-col gap-1">
           <h1 class="font-headline text-headline-lg text-light-on-surface">${esc(STATE.settings.nama_mushola)}</h1>
           <p class="font-body text-body-md text-light-on-surface-variant">
@@ -1327,7 +1331,6 @@ async function submitTransaction(e) {
     const res = await apiPost('createTransaction', { payload });
     const createdTx = res.data;
 
-    // Pastikan filter Buku Kas langsung menampilkan transaksi yang baru dibuat
     STATE.ledgerFilters = {
       q: '',
       month: String(payload.tanggal || '').slice(0, 7),
@@ -1383,9 +1386,7 @@ function renderTransparansi() {
     <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-xl py-4">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-md min-w-0">
-          <div class="w-12 h-12 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[26px]">mosque</span>
-          </div>
+          ${renderBrandLogoImg('w-12 h-12')}
           <div class="flex flex-col min-w-0">
             <div class="flex flex-wrap items-center gap-gutter-sm">
               <h1 class="font-headline text-headline-md text-light-on-surface">Laporan Transparansi Kas ${esc(STATE.settings.nama_mushola)}</h1>
@@ -1489,17 +1490,13 @@ function renderTransparansi() {
         </div>
       </section>
 
-      <footer class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+      <footer class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
         <div class="flex flex-col gap-0.5">
           <span class="font-body text-body-sm text-light-on-surface-variant">Mengetahui, Kepala Sekolah</span>
           <span class="font-label text-label-lg text-light-on-surface">${esc(STATE.settings.nama_kepsek)}</span>
         </div>
         <div class="flex flex-col gap-0.5">
-          <span class="font-body text-body-sm text-light-on-surface-variant">Koordinator Mushola</span>
-          <span class="font-label text-label-lg text-light-on-surface">${esc(STATE.settings.nama_koordinator)}</span>
-        </div>
-        <div class="flex flex-col gap-0.5">
-          <span class="font-body text-body-sm text-light-on-surface-variant">Bendahara Mushola</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Bendahara Musholla</span>
           <span class="font-label text-label-lg text-light-on-surface">${esc(STATE.settings.nama_bendahara)}</span>
         </div>
       </footer>
@@ -1707,7 +1704,7 @@ function renderPengaturan() {
   const s = STATE.settings;
   const html = `
     <header class="flex flex-col gap-1">
-      <h1 class="font-headline text-headline-lg text-light-on-surface">Pengaturan Sekolah &amp; Mushola</h1>
+      <h1 class="font-headline text-headline-lg text-light-on-surface">Pengaturan Sekolah &amp; Musholla</h1>
       <p class="font-body text-body-md text-light-on-surface-variant">
         Identitas sekolah dan nama penanggung jawab yang tampil pada laporan PDF, Excel, dan Transparansi QR.
       </p>
@@ -1717,9 +1714,17 @@ function renderPengaturan() {
       <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
         <h2 class="font-headline text-title-md text-light-on-surface pb-gutter-sm border-b border-light-outline-variant">Identitas Sekolah</h2>
 
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          ${renderBrandLogoImg('w-20 h-20')}
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface">Logo Musholla Aktif</span>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Menggunakan berkas <span class="font-mono text-mono-sm">${esc(getLogoSrc())}</span> pada seluruh halaman dan kop laporan PDF.</p>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div class="flex flex-col gap-1.5">
-            <label for="set-mushola" class="font-label text-label-md">Nama Mushola</label>
+            <label for="set-mushola" class="font-label text-label-md">Nama Musholla</label>
             <input id="set-mushola" type="text" value="${esc(s.nama_mushola)}" required class="w-full rounded border-light-outline-variant font-body text-body-md focus:border-emerald-brand">
           </div>
           <div class="flex flex-col gap-1.5">
@@ -1729,7 +1734,7 @@ function renderPengaturan() {
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="set-email" class="font-label text-label-md">Email Sekolah / Mushola</label>
+          <label for="set-email" class="font-label text-label-md">Email Sekolah / Musholla</label>
           <input id="set-email" type="email" value="${esc(s.email_sekolah)}" class="w-full rounded border-light-outline-variant font-body text-body-md focus:border-emerald-brand">
         </div>
 
@@ -1741,17 +1746,13 @@ function renderPengaturan() {
 
       <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
         <h2 class="font-headline text-title-md text-light-on-surface pb-gutter-sm border-b border-light-outline-variant">Struktur Pengurus &amp; Penandatangan</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div class="flex flex-col gap-1.5">
             <label for="set-kepsek" class="font-label text-label-md">Nama Kepala Sekolah</label>
             <input id="set-kepsek" type="text" value="${esc(s.nama_kepsek)}" class="w-full rounded border-light-outline-variant font-body text-body-md focus:border-emerald-brand">
           </div>
           <div class="flex flex-col gap-1.5">
-            <label for="set-koord" class="font-label text-label-md">Nama Koordinator Mushola</label>
-            <input id="set-koord" type="text" value="${esc(s.nama_koordinator)}" class="w-full rounded border-light-outline-variant font-body text-body-md focus:border-emerald-brand">
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label for="set-bend" class="font-label text-label-md">Nama Bendahara Mushola</label>
+            <label for="set-bend" class="font-label text-label-md">Nama Bendahara Musholla</label>
             <input id="set-bend" type="text" value="${esc(s.nama_bendahara)}" class="w-full rounded border-light-outline-variant font-body text-body-md focus:border-emerald-brand">
           </div>
         </div>
@@ -1780,7 +1781,6 @@ async function saveSettingsForm(e) {
       email_sekolah: document.getElementById('set-email').value.trim(),
       alamat_sekolah: document.getElementById('set-address').value.trim(),
       nama_kepsek: document.getElementById('set-kepsek').value.trim(),
-      nama_koordinator: document.getElementById('set-koord').value.trim(),
       nama_bendahara: document.getElementById('set-bend').value.trim()
     };
     const res = await apiPost('saveSettings', { payload });
@@ -1888,7 +1888,27 @@ function exportToExcel(isPublic) {
   showToast('File Excel berhasil diunduh.');
 }
 
-function exportToPdf(isPublic) {
+function loadLogoAsPngDataUrl(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 128;
+        canvas.height = img.naturalHeight || 128;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch (e) {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function exportToPdf(isPublic) {
   const list = isPublic ? getPublicFilteredTx() : getFilteredLedgerTransactions();
   if (!list.length) {
     showToast('Tidak ada data untuk diekspor.', 'error');
@@ -1899,21 +1919,28 @@ function exportToPdf(isPublic) {
   const doc = new jsPDF('p', 'mm', 'a4');
   const s = STATE.settings;
 
+  const logoPng = await loadLogoAsPngDataUrl(getLogoSrc());
+  let textX = 14;
+  if (logoPng) {
+    doc.addImage(logoPng, 'PNG', 14, 11, 16, 16);
+    textX = 34;
+  }
+
   doc.setFontSize(14);
   doc.setFont(undefined, 'bold');
-  doc.text(`LAPORAN KEUANGAN ${s.nama_mushola.toUpperCase()}`, 14, 16);
+  doc.text(`LAPORAN KEUANGAN ${s.nama_mushola.toUpperCase()}`, textX, 16);
   doc.setFontSize(11);
   doc.setFont(undefined, 'normal');
-  doc.text(`${s.nama_sekolah} — ${s.alamat_sekolah}`, 14, 22);
+  doc.text(`${s.nama_sekolah} — ${s.alamat_sekolah}`, textX, 22);
   doc.setFontSize(9);
   doc.setTextColor(100);
-  doc.text('Catatan: Rekening Kas Musholla terpisah penuh dari Dana BOS Sekolah', 14, 27);
+  doc.text('Catatan: Rekening Kas Musholla terpisah penuh dari Dana BOS Sekolah', textX, 27);
   doc.setTextColor(15);
   doc.setFont(undefined, 'bold');
   doc.text(
     `Total Pemasukan: +${formatRupiah(totals.totalPemasukan)}  |  Total Pengeluaran: -${formatRupiah(totals.totalPengeluaran)}  |  Total Saldo: ${formatRupiah(STATE.summary.totalSaldo ?? totals.totalSaldo)}`,
     14,
-    33
+    35
   );
 
   const body = list.map((tx, idx) => [
@@ -1944,7 +1971,7 @@ function exportToPdf(isPublic) {
   ]);
 
   doc.autoTable({
-    startY: 38,
+    startY: 40,
     head: [['No', 'Tanggal', 'Uraian', 'Akun Kas', 'Jenis', 'Nominal', 'Status']],
     body,
     styles: { fontSize: 8 },
@@ -1959,11 +1986,8 @@ function exportToPdf(isPublic) {
   doc.text('Kepala Sekolah', 14, finalY + 5);
   doc.text(s.nama_kepsek || '-', 14, finalY + 22);
 
-  doc.text('Koordinator Musholla', 85, finalY + 5);
-  doc.text(s.nama_koordinator || '-', 85, finalY + 22);
-
-  doc.text('Bendahara Musholla', 150, finalY + 5);
-  doc.text(s.nama_bendahara || '-', 150, finalY + 22);
+  doc.text('Bendahara Musholla', 135, finalY + 5);
+  doc.text(s.nama_bendahara || '-', 135, finalY + 22);
 
   doc.save(`Laporan_Keuangan_Musholla_SMPN2_Tumpang_${getLocalToday()}.pdf`);
   showToast('File PDF berhasil diunduh.');
