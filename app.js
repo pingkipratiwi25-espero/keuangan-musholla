@@ -208,7 +208,18 @@ function showToast(msg, type = 'success') {
 
 function renderTotalsStrip({ totalPemasukan, totalPengeluaran, totalSaldo, subIn = '', subOut = '', subSaldo = '' }) {
   return `
-    <section aria-label="Ringkasan Total Pemasukan, Pengeluaran, dan Saldo" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+    <section aria-label="Ringkasan Total Saldo, Pemasukan, dan Pengeluaran" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+      <article class="bg-light-primary text-light-on-primary rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-label text-label-md text-light-on-primary/80">Total Saldo</span>
+          <span class="font-headline text-headline-md lg:text-headline-lg text-light-on-primary tabular-nums">${formatRupiah(totalSaldo)}</span>
+          ${subSaldo ? `<span class="font-body text-body-sm text-light-on-primary/80">${esc(subSaldo)}</span>` : ''}
+        </div>
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-white/15 text-light-on-primary shrink-0">
+          <span class="material-symbols-outlined text-[20px]">account_balance</span>
+        </span>
+      </article>
+
       <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
         <div class="flex flex-col gap-1 min-w-0">
           <span class="font-label text-label-md text-light-on-surface-variant">Total Pemasukan</span>
@@ -228,17 +239,6 @@ function renderTotalsStrip({ totalPemasukan, totalPengeluaran, totalSaldo, subIn
         </div>
         <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-error-container text-light-on-error-container shrink-0">
           <span class="material-symbols-outlined text-[20px]">trending_down</span>
-        </span>
-      </article>
-
-      <article class="bg-light-primary text-light-on-primary rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
-        <div class="flex flex-col gap-1 min-w-0">
-          <span class="font-label text-label-md text-light-on-primary/80">Total Saldo</span>
-          <span class="font-headline text-headline-md lg:text-headline-lg text-light-on-primary tabular-nums">${formatRupiah(totalSaldo)}</span>
-          ${subSaldo ? `<span class="font-body text-body-sm text-light-on-primary/80">${esc(subSaldo)}</span>` : ''}
-        </div>
-        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-white/15 text-light-on-primary shrink-0">
-          <span class="material-symbols-outlined text-[20px]">account_balance</span>
         </span>
       </article>
     </section>
@@ -341,7 +341,7 @@ function renderShell(activeRoute, contentHtml) {
   const navItems = [
     { id: 'dashboard', label: 'Ringkasan Kas', icon: 'dashboard' },
     { id: 'buku-kas', label: 'Buku Kas & Kwitansi', icon: 'receipt_long' },
-    { id: 'transparansi', label: 'Transparansi QR', icon: 'qr_code_scanner' }
+    { id: 'transparansi', label: 'Situs Publik', icon: 'public' }
   ];
   if (isAdmin) {
     navItems.push({ id: 'pengguna', label: 'Pengguna', icon: 'group' });
@@ -444,8 +444,8 @@ function renderShell(activeRoute, contentHtml) {
         <span class="font-label text-label-md">Catat</span>
       </a>
       <a href="#/transparansi" class="flex flex-col items-center gap-0.5 px-2 py-1 ${activeRoute === 'transparansi' ? 'text-light-primary' : 'text-light-on-surface-variant'}">
-        <span class="material-symbols-outlined text-[22px]">qr_code_scanner</span>
-        <span class="font-label text-label-sm">QR Publik</span>
+        <span class="material-symbols-outlined text-[22px]">public</span>
+        <span class="font-label text-label-sm">Situs Publik</span>
       </a>
       ${isAdmin ? `
         <a href="#/pengaturan" class="flex flex-col items-center gap-0.5 px-2 py-1 ${activeRoute === 'pengaturan' || activeRoute === 'pengguna' ? 'text-light-primary' : 'text-light-on-surface-variant'}">
@@ -509,8 +509,8 @@ function renderLogin() {
       <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm text-center">
         <span class="font-body text-body-sm text-light-on-surface-variant">Siswa, guru, atau wali murid ingin melihat laporan kas?</span>
         <a href="#/transparansi" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md transition-colors duration-state-change">
-          <span class="material-symbols-outlined text-[18px] text-emerald-brand">qr_code_2</span>
-          <span>Buka Transparansi QR Publik</span>
+          <span class="material-symbols-outlined text-[18px] text-emerald-brand">public</span>
+          <span>Buka Situs Publik</span>
         </a>
       </div>
     </main>
