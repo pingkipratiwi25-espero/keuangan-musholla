@@ -479,7 +479,7 @@ function renderLogin() {
         <div class="flex flex-col gap-1">
           <h1 class="font-headline text-headline-lg text-light-on-surface">${esc(STATE.settings.nama_mushola)}</h1>
           <p class="font-body text-body-md text-light-on-surface-variant">
-            Sistem Keuangan &amp; Transparansi • ${esc(STATE.settings.nama_sekolah)}
+            • ${esc(STATE.settings.nama_sekolah)} •
           </p>
         </div>
       </header>
@@ -507,7 +507,7 @@ function renderLogin() {
       </form>
 
       <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm text-center">
-        <span class="font-body text-body-sm text-light-on-surface-variant">Siswa, guru, atau wali murid ingin melihat laporan kas?</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Siswa, Guru, atau Wali Murid ingin melihat laporan kas?</span>
         <a href="#/transparansi" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md transition-colors duration-state-change">
           <span class="material-symbols-outlined text-[18px] text-emerald-brand">public</span>
           <span>Buka Situs Publik</span>
@@ -516,7 +516,7 @@ function renderLogin() {
     </main>
     <footer class="relative z-10 mt-gutter-lg text-center">
       <p class="font-body text-body-sm text-light-on-surface-variant">
-        &copy; 2026 opit_espero. Hak Cipta Dilindungi Allah SWT.
+        &copy; 2026 opit_espero. Hak Cipta Dilindungi Undang-undang.
       </p>
     </footer>
   </div>`;
