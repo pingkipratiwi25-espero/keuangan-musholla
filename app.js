@@ -7,6 +7,35 @@
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzrtqtvCyqSQWQOwzJVqZx51ZNVXgAlkg-27b8daxuhnWgGLWBUHx0eeXotOsEhAnQL3Q/exec';
 const PUBLIC_BASE_URL = 'https://pingkipratiwi25-espero.github.io/keuangan-musholla/#/transparansi';
 
+function getLocalToday() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getLocalMonth() {
+  return getLocalToday().slice(0, 7);
+}
+
+function createEmptyTxDraft() {
+  return {
+    jenis: 'pengeluaran',
+    tanggal: getLocalToday(),
+    nominal: '',
+    akun_kas: 'Kas Operasional Rutin',
+    kategori: 'Perlengkapan Ibadah',
+    kegiatan: 'Rutin',
+    keterangan: '',
+    fileBase64: '',
+    fileName: '',
+    fileMime: '',
+    fileMeta: '',
+    previewDataUrl: ''
+  };
+}
+
 const STATE = {
   token: localStorage.getItem('musholla_token') || '',
   user: JSON.parse(localStorage.getItem('musholla_user') || 'null'),
@@ -42,22 +71,15 @@ const STATE = {
   chartFilter: 'all',
   ledgerFilters: {
     q: '',
-    month: new Date().toISOString().slice(0, 7),
+    month: getLocalMonth(),
     fund: 'all',
     type: 'all',
     status: 'all'
   },
   publicRecapMode: 'bulanan',
-  publicMonth: new Date().toISOString().slice(0, 7),
+  publicMonth: getLocalMonth(),
   userRoleFilter: 'all',
-  uploadDraft: {
-    jenis: 'pengeluaran',
-    fileBase64: '',
-    fileName: '',
-    fileMime: '',
-    fileMeta: '',
-    previewDataUrl: ''
-  }
+  uploadDraft: createEmptyTxDraft()
 };
 
 /* ============================================================================
@@ -67,10 +89,11 @@ const STATE = {
 async function apiGet(action, params = {}) {
   const url = new URL(GAS_URL);
   url.searchParams.set('action', action);
+  url.searchParams.set('_t', String(Date.now()));
   if (STATE.token) url.searchParams.set('token', STATE.token);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
 
-  const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+  const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow', cache: 'no-store' });
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || 'Terjadi kesalahan server.');
   return data.data !== undefined ? data.data : data;
@@ -218,7 +241,12 @@ function getRoute() {
 }
 
 function navigate(route) {
-  window.location.hash = '#/' + route;
+  const target = '#/' + route;
+  if (window.location.hash === target) {
+    loadRouteData();
+  } else {
+    window.location.hash = target;
+  }
 }
 
 window.addEventListener('hashchange', () => {
@@ -513,9 +541,8 @@ function renderDashboard() {
   const f1 = funds['Kas Operasional Rutin'] || { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 };
   const f2 = funds['Kas Kegiatan & PHBI'] || { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 };
   const f3 = funds['Kas Sosial & Yatim'] || { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 };
-  const currentYm = new Date().toISOString().slice(0, 7);
+  const currentYm = getLocalMonth();
 
-  // Hitung total kumulatif (fallback ke hitung lokal jika server lama belum di-deploy ulang)
   const fallbackTotals = calculateTotalsFromList(STATE.transactions);
   const totalPemasukan = STATE.summary.totalPemasukan !== undefined ? STATE.summary.totalPemasukan : fallbackTotals.totalPemasukan;
   const totalPengeluaran = STATE.summary.totalPengeluaran !== undefined ? STATE.summary.totalPengeluaran : fallbackTotals.totalPengeluaran;
@@ -523,7 +550,6 @@ function renderDashboard() {
   const masukBlnIni = STATE.summary.totalMasukBlnIni !== undefined ? STATE.summary.totalMasukBlnIni : (f1.masukBlnIni + f2.masukBlnIni + f3.masukBlnIni);
   const keluarBlnIni = STATE.summary.totalKeluarBlnIni !== undefined ? STATE.summary.totalKeluarBlnIni : (f1.keluarBlnIni + f2.keluarBlnIni + f3.keluarBlnIni);
 
-  // Hitung arus kas per kategori bulan ini
   const catMap = {};
   STATE.transactions
     .filter(tx => String(tx.tanggal || '').slice(0, 7) === currentYm)
@@ -567,7 +593,6 @@ function renderDashboard() {
       </div>
     </header>
 
-    <!-- Total Pemasukan, Total Pengeluaran, Total Saldo -->
     ${renderTotalsStrip({
       totalPemasukan,
       totalPengeluaran,
@@ -577,14 +602,12 @@ function renderDashboard() {
       subSaldo: `${STATE.transactions.length} total transaksi`
     })}
 
-    <!-- 3 Fund Cards -->
     <section aria-label="Saldo per Akun Kas" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
       ${renderFundCard('Kas Operasional Rutin', f1, 'account_balance_wallet', 'bg-light-primary-container text-light-primary')}
       ${renderFundCard('Kas Kegiatan & PHBI', f2, 'event_available', 'bg-light-tertiary-container text-light-tertiary')}
       ${renderFundCard('Kas Sosial & Yatim', f3, 'volunteer_activism', 'bg-light-secondary-container text-light-secondary')}
     </section>
 
-    <!-- Cash-Flow Chart & QR Card -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
       <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
         <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -654,7 +677,6 @@ function renderDashboard() {
       </article>
     </section>
 
-    <!-- Recent Transactions -->
     <section class="flex flex-col gap-gutter-sm">
       <div class="flex items-center justify-between gap-gutter-sm">
         <h2 class="font-headline text-headline-md text-light-on-surface">Transaksi Terbaru</h2>
@@ -800,10 +822,14 @@ function renderBukuKas() {
       <div class="flex flex-col gap-1 min-w-0">
         <h1 class="font-headline text-headline-lg text-light-on-surface">Buku Kas &amp; Penampil Kwitansi</h1>
         <p class="font-body text-body-md text-light-on-surface-variant">
-          Seluruh catatan transaksi beserta lampiran bukti di Google Drive.
+          Menampilkan ${list.length} dari ${STATE.transactions.length} transaksi tercatat di Spreadsheet.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" onclick="loadRouteData()" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low" title="Muat ulang data terbaru">
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant">refresh</span>
+          <span class="font-label text-label-md">Segarkan</span>
+        </button>
         <button type="button" onclick="exportToExcel(false)" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low">
           <span class="material-symbols-outlined text-[18px] text-emerald-brand">table_view</span>
           <span class="font-label text-label-md">Export Excel</span>
@@ -820,37 +846,41 @@ function renderBukuKas() {
     </header>
 
     <!-- Filter Toolbar -->
-    <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm">
-      <div class="relative flex items-center">
-        <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none">search</span>
-        <input type="search" value="${esc(STATE.ledgerFilters.q)}" oninput="updateLedgerFilter('q', this.value)" placeholder="Cari transaksi..." class="w-full pl-9 pr-3 py-2 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand focus:ring-emerald-bright">
+    <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm">
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none">search</span>
+          <input type="search" value="${esc(STATE.ledgerFilters.q)}" oninput="updateLedgerFilter('q', this.value)" placeholder="Cari transaksi..." class="w-full pl-9 pr-3 py-2 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand focus:ring-emerald-bright">
+        </div>
+        <div class="flex items-center gap-1">
+          <input type="month" value="${esc(STATE.ledgerFilters.month)}" onchange="updateLedgerFilter('month', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm focus:border-emerald-brand">
+          ${STATE.ledgerFilters.month ? `<button type="button" onclick="updateLedgerFilter('month', '')" title="Tampilkan semua bulan" class="px-2.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface shrink-0">Semua</button>` : ''}
+        </div>
+        <select onchange="updateLedgerFilter('fund', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
+          <option value="all" ${STATE.ledgerFilters.fund === 'all' ? 'selected' : ''}>Semua Akun Kas</option>
+          <option value="Kas Operasional Rutin" ${STATE.ledgerFilters.fund === 'Kas Operasional Rutin' ? 'selected' : ''}>Kas Operasional Rutin</option>
+          <option value="Kas Kegiatan & PHBI" ${STATE.ledgerFilters.fund === 'Kas Kegiatan & PHBI' ? 'selected' : ''}>Kas Kegiatan &amp; PHBI</option>
+          <option value="Kas Sosial & Yatim" ${STATE.ledgerFilters.fund === 'Kas Sosial & Yatim' ? 'selected' : ''}>Kas Sosial &amp; Yatim</option>
+        </select>
+        <select onchange="updateLedgerFilter('type', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
+          <option value="all" ${STATE.ledgerFilters.type === 'all' ? 'selected' : ''}>Semua Jenis</option>
+          <option value="in" ${STATE.ledgerFilters.type === 'in' ? 'selected' : ''}>Pemasukan</option>
+          <option value="out" ${STATE.ledgerFilters.type === 'out' ? 'selected' : ''}>Pengeluaran</option>
+        </select>
+        <select onchange="updateLedgerFilter('status', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
+          <option value="all" ${STATE.ledgerFilters.status === 'all' ? 'selected' : ''}>Semua Status</option>
+          <option value="Tervalidasi" ${STATE.ledgerFilters.status === 'Tervalidasi' ? 'selected' : ''}>Tervalidasi</option>
+          <option value="Menunggu" ${STATE.ledgerFilters.status === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
+        </select>
       </div>
-      <input type="month" value="${esc(STATE.ledgerFilters.month)}" onchange="updateLedgerFilter('month', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm focus:border-emerald-brand">
-      <select onchange="updateLedgerFilter('fund', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
-        <option value="all" ${STATE.ledgerFilters.fund === 'all' ? 'selected' : ''}>Semua Akun Kas</option>
-        <option value="Kas Operasional Rutin" ${STATE.ledgerFilters.fund === 'Kas Operasional Rutin' ? 'selected' : ''}>Kas Operasional Rutin</option>
-        <option value="Kas Kegiatan & PHBI" ${STATE.ledgerFilters.fund === 'Kas Kegiatan & PHBI' ? 'selected' : ''}>Kas Kegiatan &amp; PHBI</option>
-        <option value="Kas Sosial & Yatim" ${STATE.ledgerFilters.fund === 'Kas Sosial & Yatim' ? 'selected' : ''}>Kas Sosial &amp; Yatim</option>
-      </select>
-      <select onchange="updateLedgerFilter('type', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
-        <option value="all" ${STATE.ledgerFilters.type === 'all' ? 'selected' : ''}>Semua Jenis</option>
-        <option value="in" ${STATE.ledgerFilters.type === 'in' ? 'selected' : ''}>Pemasukan</option>
-        <option value="out" ${STATE.ledgerFilters.type === 'out' ? 'selected' : ''}>Pengeluaran</option>
-      </select>
-      <select onchange="updateLedgerFilter('status', this.value)" class="w-full py-2 px-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
-        <option value="all" ${STATE.ledgerFilters.status === 'all' ? 'selected' : ''}>Semua Status</option>
-        <option value="Tervalidasi" ${STATE.ledgerFilters.status === 'Tervalidasi' ? 'selected' : ''}>Tervalidasi</option>
-        <option value="Menunggu" ${STATE.ledgerFilters.status === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
-      </select>
     </section>
 
-    <!-- Total Terfilter: Total Pemasukan, Total Pengeluaran, Total Saldo -->
     ${renderTotalsStrip({
       totalPemasukan: totals.totalPemasukan,
       totalPengeluaran: totals.totalPengeluaran,
       totalSaldo: totals.totalSaldo,
       subIn: `Sesuai filter (${list.length} item)`,
-      subOut: `Periode ${formatMonthLabel(STATE.ledgerFilters.month)}`,
+      subOut: STATE.ledgerFilters.month ? `Periode ${formatMonthLabel(STATE.ledgerFilters.month)}` : 'Semua periode',
       subSaldo: 'Selisih masuk & keluar terfilter'
     })}
 
@@ -871,7 +901,10 @@ function renderBukuKas() {
               </thead>
               <tbody class="divide-y divide-light-outline-variant">
                 ${list.length === 0
-                  ? `<tr><td colspan="5" class="px-4 py-8 text-center font-body text-body-md text-light-on-surface-variant">Tidak ada transaksi sesuai filter.</td></tr>`
+                  ? `<tr><td colspan="5" class="px-4 py-8 text-center font-body text-body-md text-light-on-surface-variant">
+                      Tidak ada transaksi sesuai filter.
+                      ${STATE.transactions.length > 0 ? `<button type="button" onclick="resetLedgerFilters()" class="ml-2 text-light-primary font-label underline">Tampilkan semua (${STATE.transactions.length})</button>` : ''}
+                    </td></tr>`
                   : list.map(tx => {
                       const isIn = String(tx.jenis).toLowerCase() === 'pemasukan';
                       const valid = tx.status === 'Tervalidasi';
@@ -996,6 +1029,11 @@ function updateLedgerFilter(key, val) {
   render();
 }
 
+function resetLedgerFilters() {
+  STATE.ledgerFilters = { q: '', month: '', fund: 'all', type: 'all', status: 'all' };
+  render();
+}
+
 function selectLedgerReceipt(id) {
   STATE.selectedReceiptId = id;
   STATE.receiptZoom = 1;
@@ -1033,9 +1071,40 @@ async function deleteTx(id) {
  * VIEW 4: CATAT TRANSAKSI & UPLOAD KWITANSI
  * ========================================================================== */
 
+function syncTxDraftFromDom() {
+  const dateEl = document.getElementById('tx-date');
+  const amtEl = document.getElementById('tx-amount');
+  const fundEl = document.getElementById('tx-fund');
+  const catEl = document.getElementById('tx-category');
+  const actEl = document.getElementById('tx-activity');
+  const notesEl = document.getElementById('tx-notes');
+
+  if (dateEl) STATE.uploadDraft.tanggal = dateEl.value;
+  if (amtEl) STATE.uploadDraft.nominal = amtEl.value;
+  if (fundEl) STATE.uploadDraft.akun_kas = fundEl.value;
+  if (catEl) STATE.uploadDraft.kategori = catEl.value;
+  if (actEl) STATE.uploadDraft.kegiatan = actEl.value;
+  if (notesEl) STATE.uploadDraft.keterangan = notesEl.value;
+}
+
+function updateTxDraftField(key, value) {
+  STATE.uploadDraft[key] = value;
+}
+
 function renderCatatTransaksi() {
-  const isIn = STATE.uploadDraft.jenis === 'pemasukan';
-  const today = new Date().toISOString().slice(0, 10);
+  const d = STATE.uploadDraft;
+  const isIn = d.jenis === 'pemasukan';
+  const funds = ['Kas Operasional Rutin', 'Kas Kegiatan & PHBI', 'Kas Sosial & Yatim'];
+  const categories = [
+    'Infaq Jumat / Kelas',
+    'Perlengkapan Ibadah',
+    'Konsumsi Kajian',
+    'Kebersihan & Perawatan',
+    'Santunan Yatim & Dhuafa',
+    'Donasi & Wakaf',
+    'Lainnya'
+  ];
+  const activities = ['Rutin', 'Pondok Ramadan', 'Maulid Nabi', 'Isra Miraj', 'Idul Adha', 'Santunan'];
 
   const html = `
     <header class="flex flex-col gap-1">
@@ -1070,13 +1139,13 @@ function renderCatatTransaksi() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div class="flex flex-col gap-1.5">
             <label for="tx-date" class="font-label text-label-md text-light-on-surface">Tanggal Transaksi</label>
-            <input id="tx-date" type="date" value="${today}" required class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm focus:border-emerald-brand focus:ring-emerald-bright">
+            <input id="tx-date" type="date" value="${esc(d.tanggal)}" oninput="updateTxDraftField('tanggal', this.value)" onchange="updateTxDraftField('tanggal', this.value)" required class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm focus:border-emerald-brand focus:ring-emerald-bright">
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="tx-amount" class="font-label text-label-md text-light-on-surface">Nominal (Rp)</label>
             <div class="relative flex items-center">
               <span class="absolute left-3 font-label text-label-lg text-light-on-surface-variant">Rp</span>
-              <input id="tx-amount" type="number" min="100" step="100" placeholder="150000" required class="w-full pl-10 pr-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg tabular-nums focus:border-emerald-brand focus:ring-emerald-bright">
+              <input id="tx-amount" type="number" min="100" step="100" placeholder="150000" value="${esc(d.nominal)}" oninput="updateTxDraftField('nominal', this.value)" required class="w-full pl-10 pr-3 rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg tabular-nums focus:border-emerald-brand focus:ring-emerald-bright">
             </div>
           </div>
         </div>
@@ -1084,41 +1153,28 @@ function renderCatatTransaksi() {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div class="flex flex-col gap-1.5">
             <label for="tx-fund" class="font-label text-label-md text-light-on-surface">Akun Kas</label>
-            <select id="tx-fund" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
-              <option value="Kas Operasional Rutin">Kas Operasional Rutin</option>
-              <option value="Kas Kegiatan & PHBI">Kas Kegiatan &amp; PHBI</option>
-              <option value="Kas Sosial & Yatim">Kas Sosial &amp; Yatim</option>
+            <select id="tx-fund" onchange="updateTxDraftField('akun_kas', this.value)" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
+              ${funds.map(f => `<option value="${esc(f)}" ${d.akun_kas === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}
             </select>
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="tx-category" class="font-label text-label-md text-light-on-surface">Kategori</label>
-            <select id="tx-category" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
-              <option value="Infaq Jumat / Kelas">Infaq Jumat / Kelas</option>
-              <option value="Perlengkapan Ibadah">Perlengkapan Ibadah</option>
-              <option value="Konsumsi Kajian">Konsumsi Kajian</option>
-              <option value="Kebersihan & Perawatan">Kebersihan &amp; Perawatan</option>
-              <option value="Santunan Yatim & Dhuafa">Santunan Yatim &amp; Dhuafa</option>
-              <option value="Donasi & Wakaf">Donasi &amp; Wakaf</option>
-              <option value="Lainnya">Lainnya</option>
+            <select id="tx-category" onchange="updateTxDraftField('kategori', this.value)" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
+              ${categories.map(c => `<option value="${esc(c)}" ${d.kategori === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
             </select>
           </div>
         </div>
 
         <div class="flex flex-col gap-1.5">
           <label for="tx-activity" class="font-label text-label-md text-light-on-surface">Kegiatan Sekolah</label>
-          <select id="tx-activity" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
-            <option value="Rutin">Rutin</option>
-            <option value="Pondok Ramadan">Pondok Ramadan</option>
-            <option value="Maulid Nabi">Maulid Nabi</option>
-            <option value="Isra Miraj">Isra Miraj</option>
-            <option value="Idul Adha">Idul Adha</option>
-            <option value="Santunan">Santunan</option>
+          <select id="tx-activity" onchange="updateTxDraftField('kegiatan', this.value)" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">
+            ${activities.map(a => `<option value="${esc(a)}" ${d.kegiatan === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}
           </select>
         </div>
 
         <div class="flex flex-col gap-1.5">
           <label for="tx-notes" class="font-label text-label-md text-light-on-surface">Keterangan</label>
-          <textarea id="tx-notes" rows="3" required placeholder="Tuliskan rincian barang, sumber infaq, atau catatan transaksi..." class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand"></textarea>
+          <textarea id="tx-notes" rows="3" required oninput="updateTxDraftField('keterangan', this.value)" placeholder="Tuliskan rincian barang, sumber infaq, atau catatan transaksi..." class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md focus:border-emerald-brand">${esc(d.keterangan)}</textarea>
         </div>
       </section>
 
@@ -1130,7 +1186,7 @@ function renderCatatTransaksi() {
               <h2 class="font-headline text-title-md text-light-on-surface">Bukti Kwitansi / Nota</h2>
               <p class="font-body text-body-sm text-light-on-surface-variant">Disimpan aman di Google Drive</p>
             </div>
-            ${STATE.uploadDraft.fileName ? `<span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Terlampir</span>` : ''}
+            ${d.fileName ? `<span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Terlampir</span>` : ''}
           </div>
 
           <div class="grid grid-cols-2 gap-gutter-sm">
@@ -1146,14 +1202,14 @@ function renderCatatTransaksi() {
             </label>
           </div>
 
-          ${STATE.uploadDraft.fileName ? `
+          ${d.fileName ? `
             <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-3 flex items-start gap-gutter-sm">
-              ${STATE.uploadDraft.previewDataUrl
-                ? `<img src="${STATE.uploadDraft.previewDataUrl}" alt="Pratinjau" class="w-16 h-20 object-cover rounded border border-light-outline-variant shrink-0">`
+              ${d.previewDataUrl
+                ? `<img src="${d.previewDataUrl}" alt="Pratinjau" class="w-16 h-20 object-cover rounded border border-light-outline-variant shrink-0">`
                 : `<div class="w-16 h-20 rounded bg-white border border-light-outline-variant flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[28px] text-light-error">picture_as_pdf</span></div>`}
               <div class="flex flex-col gap-1 min-w-0 flex-1">
-                <span class="font-label text-label-md text-light-on-surface truncate">${esc(STATE.uploadDraft.fileName)}</span>
-                <span class="font-mono text-mono-sm text-light-on-surface-variant">${esc(STATE.uploadDraft.fileMeta)}</span>
+                <span class="font-label text-label-md text-light-on-surface truncate">${esc(d.fileName)}</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant">${esc(d.fileMeta)}</span>
               </div>
               <button type="button" onclick="clearReceiptDraft()" class="w-8 h-8 rounded bg-white text-light-on-surface-variant border border-light-outline-variant hover:text-light-error inline-flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[18px]">delete</span>
@@ -1179,11 +1235,13 @@ function renderCatatTransaksi() {
 }
 
 function setJenisTx(jenis) {
+  syncTxDraftFromDom();
   STATE.uploadDraft.jenis = jenis;
   render();
 }
 
 function clearReceiptDraft() {
+  syncTxDraftFromDom();
   STATE.uploadDraft.fileBase64 = '';
   STATE.uploadDraft.fileName = '';
   STATE.uploadDraft.fileMime = '';
@@ -1193,6 +1251,7 @@ function clearReceiptDraft() {
 }
 
 async function handleReceiptUpload(input) {
+  syncTxDraftFromDom();
   const file = input.files && input.files[0];
   if (!file) return;
 
@@ -1213,7 +1272,6 @@ async function handleReceiptUpload(input) {
     };
     reader.readAsDataURL(file);
   } else {
-    // Kompresi gambar otomatis via Canvas (max lebar 1280px, JPEG 0.78)
     const reader = new FileReader();
     reader.onload = (ev) => {
       const img = new Image();
@@ -1246,27 +1304,43 @@ async function handleReceiptUpload(input) {
 
 async function submitTransaction(e) {
   e.preventDefault();
+  syncTxDraftFromDom();
   const btn = document.getElementById('btn-save-tx');
   btn.disabled = true;
   btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Menyimpan & Mengunggah...</span>`;
 
   try {
     const payload = {
-      tanggal: document.getElementById('tx-date').value,
+      tanggal: STATE.uploadDraft.tanggal || getLocalToday(),
       jenis: STATE.uploadDraft.jenis,
-      nominal: Number(document.getElementById('tx-amount').value),
-      akun_kas: document.getElementById('tx-fund').value,
-      kategori: document.getElementById('tx-category').value,
-      kegiatan: document.getElementById('tx-activity').value,
-      keterangan: document.getElementById('tx-notes').value.trim(),
+      nominal: Number(STATE.uploadDraft.nominal),
+      akun_kas: STATE.uploadDraft.akun_kas,
+      kategori: STATE.uploadDraft.kategori,
+      kegiatan: STATE.uploadDraft.kegiatan,
+      keterangan: STATE.uploadDraft.keterangan.trim(),
       fileBase64: STATE.uploadDraft.fileBase64,
       fileName: STATE.uploadDraft.fileName,
       fileMime: STATE.uploadDraft.fileMime,
       fileMeta: STATE.uploadDraft.fileMeta
     };
 
-    await apiPost('createTransaction', { payload });
-    clearReceiptDraft();
+    const res = await apiPost('createTransaction', { payload });
+    const createdTx = res.data;
+
+    // Pastikan filter Buku Kas langsung menampilkan transaksi yang baru dibuat
+    STATE.ledgerFilters = {
+      q: '',
+      month: String(payload.tanggal || '').slice(0, 7),
+      fund: 'all',
+      type: 'all',
+      status: 'all'
+    };
+    if (createdTx && createdTx.id) {
+      STATE.transactions = [createdTx, ...STATE.transactions.filter(t => t.id !== createdTx.id)];
+      STATE.selectedReceiptId = createdTx.id;
+    }
+
+    STATE.uploadDraft = createEmptyTxDraft();
     showToast('Transaksi berhasil dicatat ke Spreadsheet & Drive!');
     navigate('buku-kas');
   } catch (err) {
@@ -1356,7 +1430,6 @@ function renderTransparansi() {
         </div>
       </section>
 
-      <!-- Total Pemasukan, Total Pengeluaran, Total Saldo (Kumulatif Tervalidasi) -->
       ${renderTotalsStrip({
         totalPemasukan,
         totalPengeluaran,
@@ -1532,7 +1605,6 @@ function renderPengguna() {
       </div>
     </section>
 
-    <!-- User Modal -->
     <div id="user-modal" class="hidden fixed inset-0 z-50 bg-light-scrim/60 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true">
       <div class="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
         <header class="flex items-center justify-between">
@@ -1803,7 +1875,6 @@ function exportToExcel(isPublic) {
     'Link Bukti': tx.bukti_url || '-'
   }));
 
-  // Baris Ringkasan Total Pemasukan, Total Pengeluaran, Total Saldo
   rows.push({});
   rows.push({ Keterangan: 'TOTAL PEMASUKAN (PERIODE TERFILTER)', 'Nominal (Rp)': totals.totalPemasukan });
   rows.push({ Keterangan: 'TOTAL PENGELUARAN (PERIODE TERFILTER)', 'Nominal (Rp)': totals.totalPengeluaran });
@@ -1813,7 +1884,7 @@ function exportToExcel(isPublic) {
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Laporan Kas Musholla');
-  XLSX.writeFile(wb, `Laporan_Keuangan_Musholla_SMPN2_Tumpang_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.writeFile(wb, `Laporan_Keuangan_Musholla_SMPN2_Tumpang_${getLocalToday()}.xlsx`);
   showToast('File Excel berhasil diunduh.');
 }
 
@@ -1894,7 +1965,7 @@ function exportToPdf(isPublic) {
   doc.text('Bendahara Musholla', 150, finalY + 5);
   doc.text(s.nama_bendahara || '-', 150, finalY + 22);
 
-  doc.save(`Laporan_Keuangan_Musholla_SMPN2_Tumpang_${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.save(`Laporan_Keuangan_Musholla_SMPN2_Tumpang_${getLocalToday()}.pdf`);
   showToast('File PDF berhasil diunduh.');
 }
 
