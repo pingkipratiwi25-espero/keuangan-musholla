@@ -315,7 +315,7 @@ function renderAppFooter() {
   return `
     <footer class="mt-auto pt-gutter-lg pb-gutter-sm text-center border-t border-light-outline-variant/60">
       <p class="font-body text-body-sm text-light-on-surface-variant">
-        &copy; 2026 opit_espero. Hak Cipta Dilindungi Allah SWT.
+        &copy; 2026 opit_espero. Hak Cipta Dilindungi Undang-undang.
       </p>
     </footer>`;
 }
@@ -499,7 +499,7 @@ function renderLogin() {
     </main>
     <footer class="relative z-10 mt-gutter-lg text-center">
       <p class="font-body text-body-sm text-light-on-surface-variant">
-        &copy; 2026 opit_espero. Hak Cipta Dilindungi Allah SWT.
+        &copy; 2026 opit_espero. Hak Cipta Dilindungi Undang-undang.
       </p>
     </footer>
   </div>`;
