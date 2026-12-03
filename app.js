@@ -35,6 +35,9 @@ const KAS_DATA = {
 
 function createEmptyTxDraft() {
   return {
+    editingId: null,
+    existingBuktiNama: '',
+    existingBuktiUrl: '',
     jenis: 'pengeluaran',
     tanggal: getLocalToday(),
     nominal: '',
@@ -969,10 +972,13 @@ function renderBukuKas() {
                               : `<span class="font-body text-body-sm text-light-outline">-</span>`}
                           </td>
                           <td class="px-3 py-3.5 whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${valid ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'} font-label text-label-sm">
-                              <span class="material-symbols-outlined text-[14px]">${valid ? 'verified' : 'schedule'}</span>
-                              <span>${esc(tx.status)}</span>
-                            </span>
+                            <div class="flex items-center gap-1.5">
+                              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${valid ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'} font-label text-label-sm">
+                                <span class="material-symbols-outlined text-[14px]">${valid ? 'verified' : 'schedule'}</span>
+                                <span>${esc(tx.status)}</span>
+                              </span>
+                              ${(isAdmin || !valid) ? `<button type="button" onclick="event.stopPropagation(); startEditTx('${esc(tx.id)}')" title="Edit transaksi" class="w-7 h-7 rounded bg-light-surface-container-low text-light-on-surface-variant hover:text-light-primary border border-light-outline-variant inline-flex items-center justify-center"><span class="material-symbols-outlined text-[15px]">edit</span></button>` : ''}
+                            </div>
                           </td>
                         </tr>`;
                     }).join('')}
@@ -1043,19 +1049,25 @@ function renderSidePreview(tx, isAdmin) {
         </div>` : ''}
     </div>
 
-    ${isAdmin ? `
-      <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center gap-gutter-sm">
-        ${!valid
-          ? `<button type="button" onclick="validateTx('${esc(tx.id)}', 'Tervalidasi')" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded bg-light-primary text-light-on-primary hover:bg-emerald-brand font-label text-label-md">
-              <span class="material-symbols-outlined text-[16px]">verified</span>
-              <span>Validasi</span>
-            </button>`
-          : `<button type="button" onclick="validateTx('${esc(tx.id)}', 'Menunggu')" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-md">
-              <span>Batal Validasi</span>
-            </button>`}
-        <button type="button" onclick="deleteTx('${esc(tx.id)}')" class="px-3 py-2 rounded bg-light-error-container text-light-on-error-container hover:bg-light-error hover:text-white font-label text-label-md inline-flex items-center justify-center" title="Hapus Transaksi">
-          <span class="material-symbols-outlined text-[18px]">delete</span>
+    ${(isAdmin || !valid) ? `
+      <div class="pt-gutter-sm border-t border-light-outline-variant flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" onclick="startEditTx('${esc(tx.id)}')" class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded bg-light-surface-container-low text-light-primary border border-light-outline-variant hover:bg-light-primary-container font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]">edit</span>
+          <span>Edit</span>
         </button>
+        ${isAdmin ? `
+          ${!valid
+            ? `<button type="button" onclick="validateTx('${esc(tx.id)}', 'Tervalidasi')" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded bg-light-primary text-light-on-primary hover:bg-emerald-brand font-label text-label-md">
+                <span class="material-symbols-outlined text-[16px]">verified</span>
+                <span>Validasi</span>
+              </button>`
+            : `<button type="button" onclick="validateTx('${esc(tx.id)}', 'Menunggu')" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-md">
+                <span>Batal Validasi</span>
+              </button>`}
+          <button type="button" onclick="deleteTx('${esc(tx.id)}')" class="px-3 py-2 rounded bg-light-error-container text-light-on-error-container hover:bg-light-error hover:text-white font-label text-label-md inline-flex items-center justify-center" title="Hapus Transaksi">
+            <span class="material-symbols-outlined text-[18px]">delete</span>
+          </button>
+        ` : ''}
       </div>` : ''}
   `;
 }
@@ -1107,6 +1119,38 @@ async function deleteTx(id) {
  * VIEW 4: CATAT TRANSAKSI & UPLOAD KWITANSI
  * ========================================================================== */
 
+function startEditTx(id) {
+  const tx = STATE.transactions.find(t => t.id === id);
+  if (!tx) {
+    showToast('Data transaksi tidak ditemukan.', 'error');
+    return;
+  }
+  const isIn = String(tx.jenis).toLowerCase() === 'pemasukan';
+  STATE.uploadDraft = {
+    editingId: tx.id,
+    existingBuktiNama: tx.bukti_nama || '',
+    existingBuktiUrl: tx.bukti_url || '',
+    jenis: isIn ? 'pemasukan' : 'pengeluaran',
+    tanggal: String(tx.tanggal || getLocalToday()).slice(0, 10),
+    nominal: String(tx.nominal || ''),
+    akun_kas: tx.akun_kas || (isIn ? 'Operasional Rutin' : 'Perawatan'),
+    kategori: tx.kategori || 'Lain-lain',
+    keterangan: tx.keterangan || '',
+    fileBase64: '',
+    fileName: '',
+    fileMime: '',
+    fileMeta: '',
+    previewDataUrl: ''
+  };
+  navigate('catat-transaksi');
+}
+
+function cancelEditTx() {
+  const wasEditing = Boolean(STATE.uploadDraft.editingId);
+  STATE.uploadDraft = createEmptyTxDraft();
+  navigate(wasEditing ? 'buku-kas' : 'dashboard');
+}
+
 function syncTxDraftFromDom() {
   const dateEl = document.getElementById('tx-date');
   const amtEl = document.getElementById('tx-amount');
@@ -1148,15 +1192,19 @@ function renderCatatTransaksi() {
     d.kategori = categories[0] || '';
   }
 
+  const isEdit = Boolean(d.editingId);
   const html = `
     <header class="flex flex-col gap-1">
-      <a href="#/dashboard" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-primary w-fit">
+      <button type="button" onclick="cancelEditTx()" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-primary w-fit">
         <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-        <span>Kembali ke Ringkasan Kas</span>
-      </a>
-      <h1 class="font-headline text-headline-lg text-light-on-surface">Catat Transaksi Baru</h1>
+        <span>${isEdit ? 'Kembali ke Buku Kas' : 'Kembali ke Ringkasan Kas'}</span>
+      </button>
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">${isEdit ? 'Edit / Revisi Transaksi' : 'Catat Transaksi Baru'}</h1>
+        ${isEdit ? `<span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-mono text-mono-sm">${esc(d.editingId)}</span>` : ''}
+      </div>
       <p class="font-body text-body-md text-light-on-surface-variant">
-        Lengkapi detail pemasukan atau pengeluaran beserta bukti kwitansi (tersimpan otomatis di Google Drive).
+        ${isEdit ? 'Perbarui data transaksi yang keliru. Lampiran bukti lama tetap dipertahankan jika Anda tidak mengunggah file baru.' : 'Lengkapi detail pemasukan atau pengeluaran beserta bukti kwitansi (tersimpan otomatis di Google Drive).'}
       </p>
     </header>
 
@@ -1250,16 +1298,26 @@ function renderCatatTransaksi() {
                 <span class="material-symbols-outlined text-[18px]">delete</span>
               </button>
             </div>` : `
-            <p class="font-body text-body-sm text-light-on-surface-variant text-center py-4 bg-light-surface-container-low rounded border border-dashed border-light-outline-variant">
-              Belum ada lampiran. Foto nota akan dikompresi otomatis sebelum diunggah.
-            </p>`}
+            ${isEdit && d.existingBuktiUrl ? `
+              <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-0.5 min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Bukti tersimpan saat ini:</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface truncate">${esc(d.existingBuktiNama || 'Lampiran Drive')}</span>
+                </div>
+                <a href="${esc(d.existingBuktiUrl)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded bg-white text-light-primary border border-light-outline-variant font-label text-label-sm shrink-0">Lihat ↗</a>
+              </div>
+            ` : `
+              <p class="font-body text-body-sm text-light-on-surface-variant text-center py-4 bg-light-surface-container-low rounded border border-dashed border-light-outline-variant">
+                Belum ada lampiran. Foto nota akan dikompresi otomatis sebelum diunggah.
+              </p>
+            `}`}
         </div>
 
         <div class="flex items-center justify-end gap-gutter-sm">
-          <a href="#/dashboard" class="px-gutter-md py-2.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-lg">Batal</a>
+          <button type="button" onclick="cancelEditTx()" class="px-gutter-md py-2.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-lg">Batal</button>
           <button id="btn-save-tx" type="submit" class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-emerald-brand font-label text-label-lg">
             <span class="material-symbols-outlined text-[18px]">check_circle</span>
-            <span>Simpan Transaksi</span>
+            <span>${isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi'}</span>
           </button>
         </div>
       </section>
@@ -1362,8 +1420,11 @@ async function submitTransaction(e) {
       fileMeta: STATE.uploadDraft.fileMeta
     };
 
-    const res = await apiPost('createTransaction', { payload });
-    const createdTx = res.data;
+    const isEdit = Boolean(STATE.uploadDraft.editingId);
+    const res = isEdit
+      ? await apiPost('updateTransaction', { id: STATE.uploadDraft.editingId, payload })
+      : await apiPost('createTransaction', { payload });
+    const savedTx = res.data;
 
     STATE.ledgerFilters = {
       q: '',
@@ -1372,18 +1433,19 @@ async function submitTransaction(e) {
       type: 'all',
       status: 'all'
     };
-    if (createdTx && createdTx.id) {
-      STATE.transactions = [createdTx, ...STATE.transactions.filter(t => t.id !== createdTx.id)];
-      STATE.selectedReceiptId = createdTx.id;
+    if (savedTx && savedTx.id) {
+      STATE.transactions = [savedTx, ...STATE.transactions.filter(t => t.id !== savedTx.id)];
+      STATE.selectedReceiptId = savedTx.id;
     }
 
     STATE.uploadDraft = createEmptyTxDraft();
-    showToast('Transaksi berhasil dicatat ke Spreadsheet & Drive!');
+    showToast(isEdit ? 'Perubahan transaksi berhasil disimpan!' : 'Transaksi berhasil dicatat ke Spreadsheet & Drive!');
     navigate('buku-kas');
   } catch (err) {
     showToast(err.message, 'error');
     btn.disabled = false;
-    btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">check_circle</span><span>Simpan Transaksi</span>`;
+    const isEdit = Boolean(STATE.uploadDraft.editingId);
+    btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">check_circle</span><span>${isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi'}</span>`;
   }
 }
 
