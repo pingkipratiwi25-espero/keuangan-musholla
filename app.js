@@ -470,6 +470,8 @@ const STATE = {
   selectedReceiptId: null,
   receiptZoom: 1,
   chartFilter: 'all',
+  ledgerPage: 1,
+  ledgerPerPage: 10,
   ledgerFilters: {
     q: '',
     month: '',
@@ -1240,7 +1242,13 @@ function renderBukuKas() {
   const list = getFilteredLedgerTransactions();
   const totals = calculateTotalsFromList(list);
   const isAdmin = STATE.user?.role === 'admin';
-  const activeTx = list.find(t => t.id === STATE.selectedReceiptId) || list[0] || null;
+  const perPage = STATE.ledgerPerPage || 10;
+  const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+  if (STATE.ledgerPage > totalPages) STATE.ledgerPage = totalPages;
+  if (STATE.ledgerPage < 1) STATE.ledgerPage = 1;
+  const startIdx = (STATE.ledgerPage - 1) * perPage;
+  const pageList = list.slice(startIdx, startIdx + perPage);
+  const activeTx = list.find(t => t.id === STATE.selectedReceiptId) || pageList[0] || list[0] || null;
 
   const html = `
     <header class="flex flex-wrap items-center justify-between gap-gutter-md">
@@ -1326,12 +1334,12 @@ function renderBukuKas() {
                 </tr>
               </thead>
               <tbody class="divide-y divide-light-outline-variant">
-                ${list.length === 0
+                ${pageList.length === 0
                   ? `<tr><td colspan="5" class="px-4 py-8 text-center font-body text-body-md text-light-on-surface-variant">
                       Tidak ada transaksi sesuai filter.
                       ${STATE.transactions.length > 0 ? `<button type="button" onclick="resetLedgerFilters()" class="ml-2 text-light-primary font-label underline">Tampilkan semua (${STATE.transactions.length})</button>` : ''}
                     </td></tr>`
-                  : list.map(tx => {
+                  : pageList.map(tx => {
                       const isIn = String(tx.jenis).toLowerCase() === 'pemasukan';
                       const valid = tx.status === 'Tervalidasi';
                       const isSelected = activeTx && activeTx.id === tx.id;
@@ -1372,6 +1380,22 @@ function renderBukuKas() {
               </tbody>
             </table>
           </div>
+          ${list.length > 0 ? `
+            <div class="px-gutter-md py-3 bg-light-surface-container-low border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                Menampilkan ${startIdx + 1}–${Math.min(startIdx + perPage, list.length)} dari ${list.length} transaksi (Halaman ${STATE.ledgerPage} dari ${totalPages})
+              </span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="setLedgerPage(${STATE.ledgerPage - 1})" ${STATE.ledgerPage <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm ${STATE.ledgerPage <= 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-light-surface-container'}">Sebelumnya</button>
+                ${Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                  .filter(p => p === 1 || p === totalPages || Math.abs(p - STATE.ledgerPage) <= 1)
+                  .map((p, idx, arr) => {
+                    const gap = idx > 0 && p - arr[idx - 1] > 1 ? '<span class="px-1 text-light-outline">...</span>' : '';
+                    return gap + `<button type="button" onclick="setLedgerPage(${p})" class="px-2.5 py-1 rounded border font-label text-label-sm tabular-nums ${p === STATE.ledgerPage ? 'bg-light-primary text-light-on-primary border-light-primary' : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'}">${p}</button>`;
+                  }).join('')}
+                <button type="button" onclick="setLedgerPage(${STATE.ledgerPage + 1})" ${STATE.ledgerPage >= totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm ${STATE.ledgerPage >= totalPages ? 'opacity-40 cursor-not-allowed' : 'hover:bg-light-surface-container'}">Berikutnya</button>
+              </div>
+            </div>` : ''}
         </div>
       </div>
 
@@ -1459,13 +1483,20 @@ function renderSidePreview(tx, isAdmin) {
   `;
 }
 
+function setLedgerPage(page) {
+  STATE.ledgerPage = Math.max(1, page);
+  render();
+}
+
 function updateLedgerFilter(key, val) {
   STATE.ledgerFilters[key] = val;
+  STATE.ledgerPage = 1;
   render();
 }
 
 function resetLedgerFilters() {
   STATE.ledgerFilters = { q: '', month: '', fund: 'all', type: 'all', status: 'all' };
+  STATE.ledgerPage = 1;
   render();
 }
 
@@ -1823,6 +1854,7 @@ async function submitTransaction(e) {
     if (savedTx && savedTx.id) {
       STATE.transactions = [savedTx, ...STATE.transactions.filter(t => t.id !== savedTx.id)];
       STATE.selectedReceiptId = savedTx.id;
+      STATE.ledgerPage = 1;
     }
 
     STATE.uploadDraft = createEmptyTxDraft();
