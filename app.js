@@ -11,9 +11,9 @@ const STATE = {
   token: localStorage.getItem('musholla_token') || '',
   user: JSON.parse(localStorage.getItem('musholla_user') || 'null'),
   settings: {
-    nama_mushola: 'Musholla Baitul Ilmi',
+    nama_mushola: 'Musholla An Nur',
     nama_sekolah: 'SMP Negeri 2 Tumpang',
-    email_sekolah: 'musholla@smpn2tumpang.sch.id',
+    email_sekolah: 'espero_tumpang@yahoo.co.id',
     alamat_sekolah: 'Jl. Raya Tumpang No. 123, Kec. Tumpang, Kab. Malang',
     nama_kepsek: 'Kepala SMP Negeri 2 Tumpang',
     nama_koordinator: 'Koordinator Keagamaan',
