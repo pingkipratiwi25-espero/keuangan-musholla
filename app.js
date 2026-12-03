@@ -11,9 +11,9 @@ const STATE = {
   token: localStorage.getItem('musholla_token') || '',
   user: JSON.parse(localStorage.getItem('musholla_user') || 'null'),
   settings: {
-    nama_mushola: 'Musholla An Nur',
+    nama_mushola: 'Musholla Baitul Ilmi',
     nama_sekolah: 'SMP Negeri 2 Tumpang',
-    email_sekolah: 'espero_tumpang@yahoo.co.id',
+    email_sekolah: 'musholla@smpn2tumpang.sch.id',
     alamat_sekolah: 'Jl. Raya Tumpang No. 123, Kec. Tumpang, Kab. Malang',
     nama_kepsek: 'Kepala SMP Negeri 2 Tumpang',
     nama_koordinator: 'Koordinator Keagamaan',
@@ -22,12 +22,16 @@ const STATE = {
     qr_scan_count: '0'
   },
   summary: {
+    totalPemasukan: 0,
+    totalPengeluaran: 0,
     totalSaldo: 0,
+    totalMasukBlnIni: 0,
+    totalKeluarBlnIni: 0,
     pendingCount: 0,
     funds: {
-      'Kas Operasional Rutin': { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 },
-      'Kas Kegiatan & PHBI': { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 },
-      'Kas Sosial & Yatim': { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 }
+      'Kas Operasional Rutin': { saldo: 0, totalMasuk: 0, totalKeluar: 0, masukBlnIni: 0, keluarBlnIni: 0 },
+      'Kas Kegiatan & PHBI': { saldo: 0, totalMasuk: 0, totalKeluar: 0, masukBlnIni: 0, keluarBlnIni: 0 },
+      'Kas Sosial & Yatim': { saldo: 0, totalMasuk: 0, totalKeluar: 0, masukBlnIni: 0, keluarBlnIni: 0 }
     }
   },
   transactions: [],
@@ -112,6 +116,21 @@ function formatMonthLabel(ym) {
   return `${bulan[parseInt(m, 10) - 1] || m} ${y}`;
 }
 
+function calculateTotalsFromList(list) {
+  let totalPemasukan = 0;
+  let totalPengeluaran = 0;
+  list.forEach(tx => {
+    const amt = Number(tx.nominal) || 0;
+    if (String(tx.jenis).toLowerCase() === 'pemasukan') totalPemasukan += amt;
+    else totalPengeluaran += amt;
+  });
+  return {
+    totalPemasukan,
+    totalPengeluaran,
+    totalSaldo: totalPemasukan - totalPengeluaran
+  };
+}
+
 function esc(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -142,6 +161,45 @@ function showToast(msg, type = 'success') {
     el.style.opacity = '0';
     setTimeout(() => el.remove(), 200);
   }, 3500);
+}
+
+function renderTotalsStrip({ totalPemasukan, totalPengeluaran, totalSaldo, subIn = '', subOut = '', subSaldo = '' }) {
+  return `
+    <section aria-label="Ringkasan Total Pemasukan, Pengeluaran, dan Saldo" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-label text-label-md text-light-on-surface-variant">Total Pemasukan</span>
+          <span class="font-headline text-headline-md lg:text-headline-lg text-success tabular-nums">+${formatRupiah(totalPemasukan)}</span>
+          ${subIn ? `<span class="font-body text-body-sm text-light-on-surface-variant">${esc(subIn)}</span>` : ''}
+        </div>
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
+          <span class="material-symbols-outlined text-[20px]">trending_up</span>
+        </span>
+      </article>
+
+      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-label text-label-md text-light-on-surface-variant">Total Pengeluaran</span>
+          <span class="font-headline text-headline-md lg:text-headline-lg text-light-error tabular-nums">-${formatRupiah(totalPengeluaran)}</span>
+          ${subOut ? `<span class="font-body text-body-sm text-light-on-surface-variant">${esc(subOut)}</span>` : ''}
+        </div>
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-error-container text-light-on-error-container shrink-0">
+          <span class="material-symbols-outlined text-[20px]">trending_down</span>
+        </span>
+      </article>
+
+      <article class="bg-light-primary text-light-on-primary rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-label text-label-md text-light-on-primary/80">Total Saldo</span>
+          <span class="font-headline text-headline-md lg:text-headline-lg text-light-on-primary tabular-nums">${formatRupiah(totalSaldo)}</span>
+          ${subSaldo ? `<span class="font-body text-body-sm text-light-on-primary/80">${esc(subSaldo)}</span>` : ''}
+        </div>
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-white/15 text-light-on-primary shrink-0">
+          <span class="material-symbols-outlined text-[20px]">account_balance</span>
+        </span>
+      </article>
+    </section>
+  `;
 }
 
 /* ============================================================================
@@ -457,6 +515,14 @@ function renderDashboard() {
   const f3 = funds['Kas Sosial & Yatim'] || { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 };
   const currentYm = new Date().toISOString().slice(0, 7);
 
+  // Hitung total kumulatif (fallback ke hitung lokal jika server lama belum di-deploy ulang)
+  const fallbackTotals = calculateTotalsFromList(STATE.transactions);
+  const totalPemasukan = STATE.summary.totalPemasukan !== undefined ? STATE.summary.totalPemasukan : fallbackTotals.totalPemasukan;
+  const totalPengeluaran = STATE.summary.totalPengeluaran !== undefined ? STATE.summary.totalPengeluaran : fallbackTotals.totalPengeluaran;
+  const totalSaldo = STATE.summary.totalSaldo !== undefined ? STATE.summary.totalSaldo : fallbackTotals.totalSaldo;
+  const masukBlnIni = STATE.summary.totalMasukBlnIni !== undefined ? STATE.summary.totalMasukBlnIni : (f1.masukBlnIni + f2.masukBlnIni + f3.masukBlnIni);
+  const keluarBlnIni = STATE.summary.totalKeluarBlnIni !== undefined ? STATE.summary.totalKeluarBlnIni : (f1.keluarBlnIni + f2.keluarBlnIni + f3.keluarBlnIni);
+
   // Hitung arus kas per kategori bulan ini
   const catMap = {};
   STATE.transactions
@@ -485,7 +551,7 @@ function renderDashboard() {
           </span>
         </div>
         <p class="font-body text-body-md text-light-on-surface-variant">
-          Periode ${formatMonthLabel(currentYm)} • Total Saldo Gabungan: <span class="font-label text-label-lg text-light-on-surface tabular-nums">${formatRupiah(STATE.summary.totalSaldo)}</span>
+          Periode ${formatMonthLabel(currentYm)} • Akumulasi seluruh kas musholla
         </p>
       </div>
 
@@ -501,8 +567,18 @@ function renderDashboard() {
       </div>
     </header>
 
+    <!-- Total Pemasukan, Total Pengeluaran, Total Saldo -->
+    ${renderTotalsStrip({
+      totalPemasukan,
+      totalPengeluaran,
+      totalSaldo,
+      subIn: `Bulan ini: +${formatRupiah(masukBlnIni)}`,
+      subOut: `Bulan ini: -${formatRupiah(keluarBlnIni)}`,
+      subSaldo: `${STATE.transactions.length} total transaksi`
+    })}
+
     <!-- 3 Fund Cards -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
+    <section aria-label="Saldo per Akun Kas" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
       ${renderFundCard('Kas Operasional Rutin', f1, 'account_balance_wallet', 'bg-light-primary-container text-light-primary')}
       ${renderFundCard('Kas Kegiatan & PHBI', f2, 'event_available', 'bg-light-tertiary-container text-light-tertiary')}
       ${renderFundCard('Kas Sosial & Yatim', f3, 'volunteer_activism', 'bg-light-secondary-container text-light-secondary')}
@@ -715,6 +791,7 @@ function getFilteredLedgerTransactions() {
 
 function renderBukuKas() {
   const list = getFilteredLedgerTransactions();
+  const totals = calculateTotalsFromList(list);
   const isAdmin = STATE.user?.role === 'admin';
   const activeTx = list.find(t => t.id === STATE.selectedReceiptId) || list[0] || null;
 
@@ -766,6 +843,16 @@ function renderBukuKas() {
         <option value="Menunggu" ${STATE.ledgerFilters.status === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
       </select>
     </section>
+
+    <!-- Total Terfilter: Total Pemasukan, Total Pengeluaran, Total Saldo -->
+    ${renderTotalsStrip({
+      totalPemasukan: totals.totalPemasukan,
+      totalPengeluaran: totals.totalPengeluaran,
+      totalSaldo: totals.totalSaldo,
+      subIn: `Sesuai filter (${list.length} item)`,
+      subOut: `Periode ${formatMonthLabel(STATE.ledgerFilters.month)}`,
+      subSaldo: 'Selisih masuk & keluar terfilter'
+    })}
 
     <!-- Ledger + Side Preview -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
@@ -1211,6 +1298,12 @@ function renderTransparansi() {
   const f3 = funds['Kas Sosial & Yatim'] || { saldo: 0, masukBlnIni: 0, keluarBlnIni: 0 };
   const list = getPublicFilteredTx();
 
+  const fallbackTotals = calculateTotalsFromList(STATE.transactions);
+  const totalPemasukan = STATE.summary.totalPemasukan !== undefined ? STATE.summary.totalPemasukan : fallbackTotals.totalPemasukan;
+  const totalPengeluaran = STATE.summary.totalPengeluaran !== undefined ? STATE.summary.totalPengeluaran : fallbackTotals.totalPengeluaran;
+  const totalSaldo = STATE.summary.totalSaldo !== undefined ? STATE.summary.totalSaldo : fallbackTotals.totalSaldo;
+  const periodTotals = calculateTotalsFromList(list);
+
   return `
   <div class="min-h-screen flex flex-col bg-light-surface">
     <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-xl py-4">
@@ -1263,6 +1356,16 @@ function renderTransparansi() {
         </div>
       </section>
 
+      <!-- Total Pemasukan, Total Pengeluaran, Total Saldo (Kumulatif Tervalidasi) -->
+      ${renderTotalsStrip({
+        totalPemasukan,
+        totalPengeluaran,
+        totalSaldo,
+        subIn: `Periode dipilih: +${formatRupiah(periodTotals.totalPemasukan)}`,
+        subOut: `Periode dipilih: -${formatRupiah(periodTotals.totalPengeluaran)}`,
+        subSaldo: 'Akumulasi seluruh kas tervalidasi'
+      })}
+
       <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
         ${renderFundCard('Kas Operasional Rutin', f1, 'account_balance_wallet', 'bg-light-primary-container text-light-primary')}
         ${renderFundCard('Kas Kegiatan & PHBI', f2, 'event_available', 'bg-light-tertiary-container text-light-tertiary')}
@@ -1274,7 +1377,9 @@ function renderTransparansi() {
           <h2 class="font-headline text-headline-md text-light-on-surface">
             ${STATE.publicRecapMode === 'mingguan' ? 'Rekap Transaksi Tervalidasi (7 Hari Terakhir)' : `Rekap Transaksi Tervalidasi (${formatMonthLabel(STATE.publicMonth)})`}
           </h2>
-          <span class="font-label text-label-md text-light-on-surface-variant tabular-nums">Total Saldo: ${formatRupiah(STATE.summary.totalSaldo)}</span>
+          <span class="font-label text-label-md text-light-on-surface-variant tabular-nums">
+            Masuk: +${formatRupiah(periodTotals.totalPemasukan)} • Keluar: -${formatRupiah(periodTotals.totalPengeluaran)}
+          </span>
         </div>
 
         <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
@@ -1684,6 +1789,7 @@ function exportToExcel(isPublic) {
     showToast('Tidak ada data untuk diekspor.', 'error');
     return;
   }
+  const totals = calculateTotalsFromList(list);
   const rows = list.map((tx, idx) => ({
     No: idx + 1,
     Tanggal: tx.tanggal,
@@ -1696,6 +1802,13 @@ function exportToExcel(isPublic) {
     Status: tx.status,
     'Link Bukti': tx.bukti_url || '-'
   }));
+
+  // Baris Ringkasan Total Pemasukan, Total Pengeluaran, Total Saldo
+  rows.push({});
+  rows.push({ Keterangan: 'TOTAL PEMASUKAN (PERIODE TERFILTER)', 'Nominal (Rp)': totals.totalPemasukan });
+  rows.push({ Keterangan: 'TOTAL PENGELUARAN (PERIODE TERFILTER)', 'Nominal (Rp)': totals.totalPengeluaran });
+  rows.push({ Keterangan: 'TOTAL SALDO / SELISIH (PERIODE TERFILTER)', 'Nominal (Rp)': totals.totalSaldo });
+  rows.push({ Keterangan: 'TOTAL SALDO KUMULATIF KAS MUSHOLLA', 'Nominal (Rp)': Number(STATE.summary.totalSaldo) || totals.totalSaldo });
 
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -1710,6 +1823,7 @@ function exportToPdf(isPublic) {
     showToast('Tidak ada data untuk diekspor.', 'error');
     return;
   }
+  const totals = calculateTotalsFromList(list);
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF('p', 'mm', 'a4');
   const s = STATE.settings;
@@ -1722,7 +1836,14 @@ function exportToPdf(isPublic) {
   doc.text(`${s.nama_sekolah} — ${s.alamat_sekolah}`, 14, 22);
   doc.setFontSize(9);
   doc.setTextColor(100);
-  doc.text(`Catatan: Rekening Kas Musholla terpisah penuh dari Dana BOS Sekolah | Total Saldo: ${formatRupiah(STATE.summary.totalSaldo)}`, 14, 28);
+  doc.text('Catatan: Rekening Kas Musholla terpisah penuh dari Dana BOS Sekolah', 14, 27);
+  doc.setTextColor(15);
+  doc.setFont(undefined, 'bold');
+  doc.text(
+    `Total Pemasukan: +${formatRupiah(totals.totalPemasukan)}  |  Total Pengeluaran: -${formatRupiah(totals.totalPengeluaran)}  |  Total Saldo: ${formatRupiah(STATE.summary.totalSaldo ?? totals.totalSaldo)}`,
+    14,
+    33
+  );
 
   const body = list.map((tx, idx) => [
     idx + 1,
@@ -1734,8 +1855,25 @@ function exportToPdf(isPublic) {
     tx.status
   ]);
 
+  body.push([
+    { content: 'Ringkasan Periode Ini', colSpan: 4, styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
+    { content: 'Masuk', styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
+    { content: `+${formatRupiah(totals.totalPemasukan)}`, styles: { fontStyle: 'bold', textColor: [4, 120, 87], fillColor: [241, 245, 249] } },
+    { content: '', styles: { fillColor: [241, 245, 249] } }
+  ]);
+  body.push([
+    { content: '', colSpan: 4, styles: { fillColor: [241, 245, 249] } },
+    { content: 'Keluar', styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
+    { content: `-${formatRupiah(totals.totalPengeluaran)}`, styles: { fontStyle: 'bold', textColor: [186, 26, 26], fillColor: [241, 245, 249] } },
+    { content: '', styles: { fillColor: [241, 245, 249] } }
+  ]);
+  body.push([
+    { content: 'Total Saldo Kumulatif Kas Musholla', colSpan: 5, styles: { fontStyle: 'bold', fillColor: [209, 250, 229], textColor: [0, 56, 37] } },
+    { content: formatRupiah(STATE.summary.totalSaldo ?? totals.totalSaldo), colSpan: 2, styles: { fontStyle: 'bold', fillColor: [209, 250, 229], textColor: [0, 56, 37] } }
+  ]);
+
   doc.autoTable({
-    startY: 33,
+    startY: 38,
     head: [['No', 'Tanggal', 'Uraian', 'Akun Kas', 'Jenis', 'Nominal', 'Status']],
     body,
     styles: { fontSize: 8 },
@@ -1744,6 +1882,7 @@ function exportToPdf(isPublic) {
 
   const finalY = (doc.lastAutoTable?.finalY || 100) + 14;
   doc.setFontSize(9);
+  doc.setFont(undefined, 'normal');
   doc.setTextColor(20);
   doc.text('Mengetahui,', 14, finalY);
   doc.text('Kepala Sekolah', 14, finalY + 5);
