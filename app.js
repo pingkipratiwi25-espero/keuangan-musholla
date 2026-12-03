@@ -71,7 +71,7 @@ const STATE = {
   chartFilter: 'all',
   ledgerFilters: {
     q: '',
-    month: getLocalMonth(),
+    month: '',
     fund: 'all',
     type: 'all',
     status: 'all'
@@ -1333,7 +1333,7 @@ async function submitTransaction(e) {
 
     STATE.ledgerFilters = {
       q: '',
-      month: String(payload.tanggal || '').slice(0, 7),
+      month: '',
       fund: 'all',
       type: 'all',
       status: 'all'
