@@ -1486,10 +1486,10 @@ function renderTransparansi() {
           ${renderBrandLogoImg('w-12 h-12')}
           <div class="flex flex-col min-w-0">
             <div class="flex flex-wrap items-center gap-gutter-sm">
-              <h1 class="font-headline text-headline-md text-light-on-surface">Laporan Transparansi Kas ${esc(STATE.settings.nama_mushola)}</h1>
+              <h1 class="font-headline text-headline-md text-light-on-surface">Laporan Keuangan ${esc(STATE.settings.nama_mushola)}</h1>
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
                 <span class="material-symbols-outlined text-[14px]">visibility</span>
-                Akses Publik Baca-Saja
+                Akses untuk Publik
               </span>
             </div>
             <p class="font-body text-body-sm text-light-on-surface-variant">
