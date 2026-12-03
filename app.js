@@ -1486,10 +1486,10 @@ function renderTransparansi() {
           ${renderBrandLogoImg('w-12 h-12')}
           <div class="flex flex-col min-w-0">
             <div class="flex flex-wrap items-center gap-gutter-sm">
-              <h1 class="font-headline text-headline-md text-light-on-surface">Laporan Keuangan ${esc(STATE.settings.nama_mushola)}</h1>
+              <h1 class="font-headline text-headline-md text-light-on-surface">Laporan Transparansi Kas ${esc(STATE.settings.nama_mushola)}</h1>
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
                 <span class="material-symbols-outlined text-[14px]">visibility</span>
-                Akses untuk Publik
+                Akses Publik Baca-Saja
               </span>
             </div>
             <p class="font-body text-body-sm text-light-on-surface-variant">
@@ -2020,25 +2020,42 @@ async function exportToPdf(isPublic) {
   const logoPng = await loadLogoAsPngDataUrl(getLogoSrc());
   let textX = 14;
   if (logoPng) {
-    doc.addImage(logoPng, 'PNG', 14, 11, 16, 16);
-    textX = 34;
+    doc.addImage(logoPng, 'PNG', 14, 11, 18, 18);
+    textX = 36;
   }
 
-  doc.setFontSize(14);
+  doc.setTextColor(0, 105, 72);
+  doc.setFontSize(13);
   doc.setFont(undefined, 'bold');
-  doc.text(`LAPORAN KEUANGAN ${s.nama_mushola.toUpperCase()}`, textX, 16);
-  doc.setFontSize(11);
-  doc.setFont(undefined, 'normal');
-  doc.text(`${s.nama_sekolah} — ${s.alamat_sekolah}`, textX, 22);
+  doc.text(`LAPORAN KEUANGAN ${s.nama_mushola.toUpperCase()}`, textX, 15);
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(12);
+  doc.setFont(undefined, 'bold');
+  doc.text(String(s.nama_sekolah || ''), textX, 21);
+
+  doc.setTextColor(71, 85, 105);
   doc.setFontSize(9);
+  doc.setFont(undefined, 'normal');
+  const addrLines = doc.splitTextToSize(String(s.alamat_sekolah || ''), 196 - textX);
+  doc.text(addrLines, textX, 26);
+
+  const lineY = Math.max(32, 26 + addrLines.length * 4.2 + 2);
+  doc.setDrawColor(0, 105, 72);
+  doc.setLineWidth(0.5);
+  doc.line(14, lineY, 196, lineY);
+
+  doc.setFontSize(8.5);
   doc.setTextColor(100);
-  doc.text('Catatan: Rekening Kas Musholla terpisah penuh dari Dana BOS Sekolah', textX, 27);
+  doc.text('Catatan: Rekening Kas Musholla terpisah penuh dari Dana BOS Sekolah', 14, lineY + 5);
+
   doc.setTextColor(15);
+  doc.setFontSize(9);
   doc.setFont(undefined, 'bold');
   doc.text(
-    `Total Pemasukan: +${formatRupiah(totals.totalPemasukan)}  |  Total Pengeluaran: -${formatRupiah(totals.totalPengeluaran)}  |  Total Saldo: ${formatRupiah(STATE.summary.totalSaldo ?? totals.totalSaldo)}`,
+    `Total Saldo: ${formatRupiah(STATE.summary.totalSaldo ?? totals.totalSaldo)}  |  Total Pemasukan: +${formatRupiah(totals.totalPemasukan)}  |  Total Pengeluaran: -${formatRupiah(totals.totalPengeluaran)}`,
     14,
-    35
+    lineY + 11
   );
 
   const body = list.map((tx, idx) => [
@@ -2052,6 +2069,10 @@ async function exportToPdf(isPublic) {
   ]);
 
   body.push([
+    { content: 'Total Saldo Kumulatif Kas Musholla', colSpan: 5, styles: { fontStyle: 'bold', fillColor: [209, 250, 229], textColor: [0, 56, 37] } },
+    { content: formatRupiah(STATE.summary.totalSaldo ?? totals.totalSaldo), colSpan: 2, styles: { fontStyle: 'bold', fillColor: [209, 250, 229], textColor: [0, 56, 37] } }
+  ]);
+  body.push([
     { content: 'Ringkasan Periode Ini', colSpan: 4, styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
     { content: 'Masuk', styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
     { content: `+${formatRupiah(totals.totalPemasukan)}`, styles: { fontStyle: 'bold', textColor: [4, 120, 87], fillColor: [241, 245, 249] } },
@@ -2063,13 +2084,9 @@ async function exportToPdf(isPublic) {
     { content: `-${formatRupiah(totals.totalPengeluaran)}`, styles: { fontStyle: 'bold', textColor: [186, 26, 26], fillColor: [241, 245, 249] } },
     { content: '', styles: { fillColor: [241, 245, 249] } }
   ]);
-  body.push([
-    { content: 'Total Saldo Kumulatif Kas Musholla', colSpan: 5, styles: { fontStyle: 'bold', fillColor: [209, 250, 229], textColor: [0, 56, 37] } },
-    { content: formatRupiah(STATE.summary.totalSaldo ?? totals.totalSaldo), colSpan: 2, styles: { fontStyle: 'bold', fillColor: [209, 250, 229], textColor: [0, 56, 37] } }
-  ]);
 
   doc.autoTable({
-    startY: 40,
+    startY: lineY + 15,
     head: [['No', 'Tanggal', 'Uraian', 'Akun Kas', 'Jenis', 'Nominal', 'Status']],
     body,
     styles: { fontSize: 8 },
