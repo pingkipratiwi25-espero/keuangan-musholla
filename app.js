@@ -607,10 +607,10 @@ function renderDashboard() {
     <header class="flex flex-wrap items-center justify-between gap-gutter-md">
       <div class="flex flex-col gap-1 min-w-0">
         <div class="flex flex-wrap items-center gap-gutter-sm">
-          <h1 class="font-headline text-headline-lg text-light-on-surface">Dashboard Laporan Keuangan</h1>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Laporan Keuangan Musholla</h1>
           <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
             <span class="material-symbols-outlined text-[14px]">verified</span>
-            Musholla An Nur
+            An Nur
           </span>
         </div>
         <p class="font-body text-body-md text-light-on-surface-variant">
