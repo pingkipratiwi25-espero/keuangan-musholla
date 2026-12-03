@@ -487,7 +487,7 @@ function renderLogin() {
       <form onsubmit="handleLogin(event)" class="flex flex-col gap-gutter-md">
         <div class="flex flex-col gap-1.5">
           <label for="login-email" class="font-label text-label-md text-light-on-surface">Email Pengurus</label>
-          <input id="login-email" type="email" placeholder="bendahara@smpn2tumpang.sch.id" required class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-emerald-brand focus:ring-emerald-bright">
+          <input id="login-email" type="email" placeholder="email pengguna" required class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-emerald-brand focus:ring-emerald-bright">
         </div>
 
         <div class="flex flex-col gap-1.5">
