@@ -26,8 +26,8 @@ const THEMES = {
       '--c-bright': '16 185 129',
       '--c-secondary': '62 103 83',
       '--c-on-secondary': '255 255 255',
-      '--c-secondary-container': '226 242 232',
-      '--c-on-secondary-container': '30 58 43',
+      '--c-secondary-container': '224 242 254',
+      '--c-on-secondary-container': '12 74 110',
       '--c-tertiary': '15 118 110',
       '--c-tertiary-container': '204 251 241',
       '--c-on-tertiary-container': '19 78 74',
@@ -335,8 +335,8 @@ const THEMES = {
       '--c-secondary-container': '23 48 74',
       '--c-on-secondary-container': '147 197 253',
       '--c-tertiary': '255 171 0',
-      '--c-tertiary-container': '66 48 16',
-      '--c-on-tertiary-container': '253 224 71',
+      '--c-tertiary-container': '59 38 84',
+      '--c-on-tertiary-container': '233 213 255',
       '--c-success': '52 211 153',
       '--c-success-container': '16 64 48',
       '--c-on-success-container': '167 243 208',
@@ -607,24 +607,24 @@ function renderTotalsStrip({ totalPemasukan, totalPengeluaran, totalSaldo, subIn
         </span>
       </article>
 
-      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
+      <article class="bg-success-container/60 border border-success/25 rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm transition-colors">
         <div class="flex flex-col gap-1 min-w-0">
-          <span class="font-label text-label-md text-light-on-surface-variant">Total Pemasukan</span>
+          <span class="font-label text-label-md text-on-success-container">Total Pemasukan</span>
           <span class="font-headline text-headline-md lg:text-headline-lg text-success tabular-nums">+${formatRupiah(totalPemasukan)}</span>
           ${subIn ? `<span class="font-body text-body-sm text-light-on-surface-variant">${esc(subIn)}</span>` : ''}
         </div>
-        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container border border-success/20 shrink-0">
           <span class="material-symbols-outlined text-[20px]">trending_up</span>
         </span>
       </article>
 
-      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm">
+      <article class="bg-light-error-container/60 border border-light-error/25 rounded-md p-gutter-md lg:p-gutter-lg flex items-center justify-between gap-gutter-sm transition-colors">
         <div class="flex flex-col gap-1 min-w-0">
-          <span class="font-label text-label-md text-light-on-surface-variant">Total Pengeluaran</span>
+          <span class="font-label text-label-md text-light-on-error-container">Total Pengeluaran</span>
           <span class="font-headline text-headline-md lg:text-headline-lg text-light-error tabular-nums">-${formatRupiah(totalPengeluaran)}</span>
           ${subOut ? `<span class="font-body text-body-sm text-light-on-surface-variant">${esc(subOut)}</span>` : ''}
         </div>
-        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-error-container text-light-on-error-container shrink-0">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-error-container text-light-on-error-container border border-light-error/20 shrink-0">
           <span class="material-symbols-outlined text-[20px]">trending_down</span>
         </span>
       </article>
@@ -1029,10 +1029,10 @@ function renderDashboard() {
     })}
 
     <section aria-label="Saldo per Akun Kas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
-      ${renderFundCard('Operasional Rutin', f1, 'account_balance_wallet', 'bg-light-primary-container text-light-primary')}
-      ${renderFundCard('Perawatan', f2, 'build', 'bg-light-tertiary-container text-light-tertiary')}
-      ${renderFundCard('Sosial', f3, 'volunteer_activism', 'bg-light-secondary-container text-light-secondary')}
-      ${renderFundCard('Pembangunan', f4, 'mosque', 'bg-warning-container text-on-warning-container')}
+      ${renderFundCard('Operasional Rutin', f1, 'account_balance_wallet', 'bg-light-primary-container text-light-on-primary-container border border-light-primary/20', 'bg-light-primary-container/50 border-light-primary/25')}
+      ${renderFundCard('Perawatan', f2, 'build', 'bg-light-tertiary-container text-light-on-tertiary-container border border-light-tertiary/20', 'bg-light-tertiary-container/55 border-light-tertiary/25')}
+      ${renderFundCard('Sosial', f3, 'volunteer_activism', 'bg-light-secondary-container text-light-on-secondary-container border border-light-secondary/20', 'bg-light-secondary-container/60 border-light-secondary/25')}
+      ${renderFundCard('Pembangunan', f4, 'mosque', 'bg-warning-container text-on-warning-container border border-warning/20', 'bg-warning-container/55 border-warning/25')}
     </section>
 
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
@@ -1120,19 +1120,19 @@ function renderDashboard() {
   return renderShell('dashboard', html);
 }
 
-function renderFundCard(title, data, icon, iconClass) {
+function renderFundCard(title, data, icon, iconClass, cardClass = 'bg-light-surface-container-lowest border-light-outline-variant') {
   return `
-    <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+    <article class="h-full ${cardClass} border rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors">
       <header class="flex items-start justify-between gap-gutter-sm">
         <div class="flex flex-col gap-1 min-w-0">
-          <span class="font-label text-label-md text-light-on-surface-variant">${esc(title)}</span>
+          <span class="font-label text-label-md text-light-on-surface/80">${esc(title)}</span>
           <h2 class="font-headline text-headline-lg text-light-on-surface tabular-nums">${formatRupiah(data.saldo)}</h2>
         </div>
         <span class="inline-flex items-center justify-center w-10 h-10 rounded ${iconClass} shrink-0">
           <span class="material-symbols-outlined text-[20px]">${icon}</span>
         </span>
       </header>
-      <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+      <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/80">
         <div class="flex flex-col gap-0.5 min-w-0">
           <span class="font-body text-body-sm text-light-on-surface-variant">Pemasukan Bln Ini</span>
           <span class="font-label text-label-lg text-success tabular-nums">+${formatRupiah(data.masukBlnIni)}</span>
@@ -1957,10 +1957,10 @@ function renderTransparansi() {
       })}
 
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
-        ${renderFundCard('Operasional Rutin', f1, 'account_balance_wallet', 'bg-light-primary-container text-light-primary')}
-        ${renderFundCard('Perawatan', f2, 'build', 'bg-light-tertiary-container text-light-tertiary')}
-        ${renderFundCard('Sosial', f3, 'volunteer_activism', 'bg-light-secondary-container text-light-secondary')}
-        ${renderFundCard('Pembangunan', f4, 'mosque', 'bg-warning-container text-on-warning-container')}
+        ${renderFundCard('Operasional Rutin', f1, 'account_balance_wallet', 'bg-light-primary-container text-light-on-primary-container border border-light-primary/20', 'bg-light-primary-container/50 border-light-primary/25')}
+        ${renderFundCard('Perawatan', f2, 'build', 'bg-light-tertiary-container text-light-on-tertiary-container border border-light-tertiary/20', 'bg-light-tertiary-container/55 border-light-tertiary/25')}
+        ${renderFundCard('Sosial', f3, 'volunteer_activism', 'bg-light-secondary-container text-light-on-secondary-container border border-light-secondary/20', 'bg-light-secondary-container/60 border-light-secondary/25')}
+        ${renderFundCard('Pembangunan', f4, 'mosque', 'bg-warning-container text-on-warning-container border border-warning/20', 'bg-warning-container/55 border-warning/25')}
       </section>
 
       <section class="flex flex-col gap-gutter-sm">
