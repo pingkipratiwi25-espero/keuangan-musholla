@@ -2410,8 +2410,24 @@ function closeReceiptModal() {
   document.getElementById('receipt-modal').classList.add('hidden');
 }
 
+function toSortableDateKey(val) {
+  const s = String(val || '').trim().slice(0, 10);
+  const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  return s;
+}
+
+function sortTransactionsOldestFirst(list) {
+  return [...list].sort((a, b) => {
+    const cmp = toSortableDateKey(a.tanggal).localeCompare(toSortableDateKey(b.tanggal));
+    if (cmp !== 0) return cmp;
+    return String(a.created_at || a.id || '').localeCompare(String(b.created_at || b.id || ''));
+  });
+}
+
 function exportToExcel(isPublic) {
-  const list = isPublic ? getPublicFilteredTx() : getFilteredLedgerTransactions();
+  const rawList = isPublic ? getPublicFilteredTx() : getFilteredLedgerTransactions();
+  const list = sortTransactionsOldestFirst(rawList);
   if (!list.length) {
     showToast('Tidak ada data untuk diekspor.', 'error');
     return;
@@ -2463,7 +2479,8 @@ function loadLogoAsPngDataUrl(src) {
 }
 
 async function exportToPdf(isPublic) {
-  const list = isPublic ? getPublicFilteredTx() : getFilteredLedgerTransactions();
+  const rawList = isPublic ? getPublicFilteredTx() : getFilteredLedgerTransactions();
+  const list = sortTransactionsOldestFirst(rawList);
   if (!list.length) {
     showToast('Tidak ada data untuk diekspor.', 'error');
     return;
