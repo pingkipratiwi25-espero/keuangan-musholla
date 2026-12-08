@@ -182,7 +182,16 @@
       direction: ltr;
       vertical-align: middle;
     }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes syncSlide {
+      0% { transform: translateX(-65%); }
+      50% { transform: translateX(45%); }
+      100% { transform: translateX(165%); }
+    }
+    .sync-bar-runner {
+      width: 45%;
+      animation: syncSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
   </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
@@ -249,6 +258,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261204b"></script>
+  <script src="app.js?v=20261208a"></script>
 </body>
 </html>

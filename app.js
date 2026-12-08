@@ -848,9 +848,32 @@ function renderShell(activeRoute, contentHtml) {
 
 function renderLoadingBar() {
   return `
-    <div class="w-full px-4 py-2.5 rounded-md bg-light-primary-container/60 border border-emerald-bright/30 flex items-center gap-2 text-light-on-primary-container font-label text-label-md">
-      <span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-      <span>Menyelaraskan data dengan Google Spreadsheet...</span>
+    <div role="status" aria-live="polite" class="relative overflow-hidden w-full rounded-md bg-light-surface-container-lowest border border-light-primary/30 shadow-sm p-3.5 sm:px-4 sm:py-3 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="relative w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0 shadow-sm">
+            <span class="material-symbols-outlined text-[20px] animate-pulse">cloud_sync</span>
+            <span class="absolute -top-1 -right-1 flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-bright opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-bright border-2 border-light-surface-container-lowest"></span>
+            </span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-headline text-label-lg text-light-on-surface">Menyelaraskan Data</span>
+              <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-[11px] leading-none">Live Sync</span>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant truncate">Menghubungkan &amp; menyinkronkan catatan kas dengan Google Spreadsheet...</span>
+          </div>
+        </div>
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant shrink-0">
+          <span class="material-symbols-outlined text-[15px] text-light-primary animate-spin">progress_activity</span>
+          <span>Google Sheets</span>
+        </span>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+        <div class="h-full rounded-full bg-gradient-to-r from-light-primary via-emerald-bright to-light-primary sync-bar-runner"></div>
+      </div>
     </div>`;
 }
 
