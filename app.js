@@ -481,6 +481,7 @@ const STATE = {
   },
   publicRecapMode: 'bulanan',
   publicMonth: getLocalMonth(),
+  publicChartScope: 'akumulasi',
   userRoleFilter: 'all',
   uploadDraft: createEmptyTxDraft()
 };
@@ -1986,6 +1987,8 @@ function renderTransparansi() {
         ${renderFundCard('Pembangunan', f4, 'mosque', 'bg-warning-container text-on-warning-container border border-warning/20', 'bg-warning-container/55 border-warning/25')}
       </section>
 
+      ${renderPublicChartsSection(list)}
+
       <section class="flex flex-col gap-gutter-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-headline text-headline-md text-light-on-surface">
@@ -2043,6 +2046,356 @@ function renderTransparansi() {
       ${renderAppFooter()}
     </main>
   </div>`;
+}
+
+
+function setPublicChartScope(scope) {
+  STATE.publicChartScope = scope === 'periode' ? 'periode' : 'akumulasi';
+  render();
+}
+
+function formatCompactRupiah(num, withRp = true) {
+  const n = Number(num) || 0;
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  const prefix = withRp ? 'Rp ' : '';
+  if (abs === 0) return `${prefix}0`;
+  if (abs >= 1e9) return `${sign}${prefix}${(abs / 1e9).toFixed(1).replace('.0', '').replace('.', ',')} M`;
+  if (abs >= 1e6) return `${sign}${prefix}${(abs / 1e6).toFixed(1).replace('.0', '').replace('.', ',')} jt`;
+  if (abs >= 1e3) return `${sign}${prefix}${Math.round(abs / 1e3)} rb`;
+  return `${sign}${prefix}${abs.toLocaleString('id-ID')}`;
+}
+
+function getNiceAxisMax(maxVal) {
+  if (!maxVal || maxVal <= 0) return 100000;
+  const exp = Math.pow(10, Math.floor(Math.log10(maxVal)));
+  const frac = maxVal / exp;
+  let nice = 10;
+  if (frac <= 1) nice = 1;
+  else if (frac <= 1.5) nice = 1.5;
+  else if (frac <= 2) nice = 2;
+  else if (frac <= 2.5) nice = 2.5;
+  else if (frac <= 3) nice = 3;
+  else if (frac <= 4) nice = 4;
+  else if (frac <= 5) nice = 5;
+  else if (frac <= 6) nice = 6;
+  else if (frac <= 8) nice = 8;
+  return nice * exp;
+}
+
+function renderPublicAccountBarChart(txList, scopeLabel) {
+  const accounts = ['Operasional Rutin', 'Perawatan', 'Sosial', 'Pembangunan'];
+  const shortLabels = {
+    'Operasional Rutin': 'Operasional',
+    'Perawatan': 'Perawatan',
+    'Sosial': 'Sosial',
+    'Pembangunan': 'Pembangunan'
+  };
+
+  const stats = accounts.map(acc => ({ name: acc, short: shortLabels[acc] || acc, in: 0, out: 0 }));
+  txList.forEach(tx => {
+    const idx = accounts.indexOf(tx.akun_kas);
+    if (idx === -1) return;
+    const amt = Number(tx.nominal) || 0;
+    if (String(tx.jenis).toLowerCase() === 'pemasukan') stats[idx].in += amt;
+    else stats[idx].out += amt;
+  });
+
+  const rawMax = Math.max(0, ...stats.map(s => Math.max(s.in, s.out)));
+  const axisMax = getNiceAxisMax(rawMax);
+
+  const W = 560;
+  const H = 240;
+  const padL = 62;
+  const padR = 16;
+  const padT = 22;
+  const padB = 42;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const groupW = plotW / accounts.length;
+  const barW = Math.min(28, groupW * 0.28);
+  const gap = 6;
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(frac => {
+    const y = padT + plotH - frac * plotH;
+    const val = Math.round(axisMax * frac);
+    return `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgb(var(--c-outline-variant))" stroke-dasharray="${frac === 0 ? '' : '3 3'}" stroke-width="1" />
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="rgb(var(--c-on-surface-variant))" font-size="10.5" font-family="Reddit Mono, monospace">${esc(formatCompactRupiah(val))}</text>
+    `;
+  }).join('');
+
+  const bars = stats.map((s, i) => {
+    const cx = padL + groupW * (i + 0.5);
+    const hIn = rawMax > 0 ? Math.max(s.in > 0 ? 4 : 0, (s.in / axisMax) * plotH) : 0;
+    const hOut = rawMax > 0 ? Math.max(s.out > 0 ? 4 : 0, (s.out / axisMax) * plotH) : 0;
+    const xIn = cx - gap / 2 - barW;
+    const xOut = cx + gap / 2;
+    const yIn = padT + plotH - hIn;
+    const yOut = padT + plotH - hOut;
+
+    return `
+      <g>
+        <rect x="${xIn.toFixed(1)}" y="${yIn.toFixed(1)}" width="${barW}" height="${hIn.toFixed(1)}" rx="4" fill="rgb(var(--c-primary))" class="transition-opacity hover:opacity-80">
+          <title>${esc(s.name)} — Pemasukan: +${formatRupiah(s.in)}</title>
+        </rect>
+        ${s.in > 0 ? `<text x="${(xIn + barW / 2).toFixed(1)}" y="${(yIn - 5).toFixed(1)}" text-anchor="middle" fill="rgb(var(--c-primary))" font-size="9.5" font-weight="600" font-family="Commissioner, sans-serif">${esc(formatCompactRupiah(s.in, false))}</text>` : ''}
+        <rect x="${xOut.toFixed(1)}" y="${yOut.toFixed(1)}" width="${barW}" height="${hOut.toFixed(1)}" rx="4" fill="rgb(var(--c-tertiary))" class="transition-opacity hover:opacity-80">
+          <title>${esc(s.name)} — Pengeluaran: -${formatRupiah(s.out)}</title>
+        </rect>
+        ${s.out > 0 ? `<text x="${(xOut + barW / 2).toFixed(1)}" y="${(yOut - 5).toFixed(1)}" text-anchor="middle" fill="rgb(var(--c-tertiary))" font-size="9.5" font-weight="600" font-family="Commissioner, sans-serif">${esc(formatCompactRupiah(s.out, false))}</text>` : ''}
+        <text x="${cx.toFixed(1)}" y="${H - 16}" text-anchor="middle" fill="rgb(var(--c-on-surface))" font-size="11.5" font-weight="600" font-family="Commissioner, sans-serif">${esc(s.short)}</text>
+      </g>
+    `;
+  }).join('');
+
+  return `
+    <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <header class="flex flex-wrap items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <h3 class="font-headline text-title-md text-light-on-surface">Diagram Batang per Akun Kas</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Perbandingan pemasukan &amp; pengeluaran (${esc(scopeLabel)})</p>
+        </div>
+        <div class="inline-flex p-1 rounded bg-light-surface-container-low border border-light-outline-variant shrink-0">
+          <button type="button" onclick="setPublicChartScope('akumulasi')" class="px-2.5 py-1 rounded-sm font-label text-label-sm transition-colors ${STATE.publicChartScope === 'akumulasi' ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant hover:text-light-on-surface'}">Akumulasi</button>
+          <button type="button" onclick="setPublicChartScope('periode')" class="px-2.5 py-1 rounded-sm font-label text-label-sm transition-colors ${STATE.publicChartScope === 'periode' ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant hover:text-light-on-surface'}">Periode Dipilih</button>
+        </div>
+      </header>
+
+      <div class="w-full overflow-x-auto">
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[420px] h-auto select-none" role="img" aria-label="Diagram batang pemasukan dan pengeluaran per akun kas">
+          ${gridLines}
+          ${bars}
+        </svg>
+      </div>
+
+      <footer class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">
+            <span class="w-3 h-3 rounded-sm inline-block" style="background-color: rgb(var(--c-primary));"></span>
+            Pemasukan
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">
+            <span class="w-3 h-3 rounded-sm inline-block" style="background-color: rgb(var(--c-tertiary));"></span>
+            Pengeluaran
+          </span>
+        </div>
+        <span class="font-body text-body-sm text-light-on-surface-variant">${txList.length} transaksi tervalidasi</span>
+      </footer>
+    </article>
+  `;
+}
+
+function renderPublicDonutCard(txList, scopeLabel) {
+  const totals = calculateTotalsFromList(txList);
+  const sumFlow = totals.totalPemasukan + totals.totalPengeluaran;
+  const pctIn = sumFlow > 0 ? Math.round((totals.totalPemasukan / sumFlow) * 100) : 0;
+  const pctOut = sumFlow > 0 ? 100 - pctIn : 0;
+
+  const r = 56;
+  const circ = 2 * Math.PI * r;
+  const dashIn = sumFlow > 0 ? (totals.totalPemasukan / sumFlow) * circ : 0;
+  const dashOut = sumFlow > 0 ? circ - dashIn : 0;
+
+  const catTotals = {};
+  txList.forEach(tx => {
+    const key = tx.kategori || 'Lain-lain';
+    const isIn = String(tx.jenis).toLowerCase() === 'pemasukan';
+    if (!catTotals[key]) catTotals[key] = { name: key, total: 0, isIn };
+    catTotals[key].total += Number(tx.nominal) || 0;
+  });
+  const topCats = Object.values(catTotals).sort((a, b) => b.total - a.total).slice(0, 4);
+  const maxCat = Math.max(1, ...topCats.map(c => c.total));
+
+  return `
+    <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <header class="flex flex-col gap-0.5">
+        <h3 class="font-headline text-title-md text-light-on-surface">Proporsi &amp; Kategori Terbesar</h3>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Rasio arus kas (${esc(scopeLabel)})</p>
+      </header>
+
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-gutter-md">
+        <div class="relative w-36 h-36 shrink-0 mx-auto sm:mx-0">
+          <svg viewBox="0 0 150 150" class="w-full h-full -rotate-90" role="img" aria-label="Diagram donat proporsi pemasukan dan pengeluaran">
+            <circle cx="75" cy="75" r="${r}" fill="none" stroke="rgb(var(--c-surface-container-high))" stroke-width="18" />
+            ${sumFlow > 0 ? `
+              <circle cx="75" cy="75" r="${r}" fill="none" stroke="rgb(var(--c-tertiary))" stroke-width="18" stroke-dasharray="${dashOut.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-dashIn).toFixed(2)}" />
+              <circle cx="75" cy="75" r="${r}" fill="none" stroke="rgb(var(--c-primary))" stroke-width="18" stroke-dasharray="${dashIn.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="0" />
+            ` : ''}
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
+            <span class="font-headline text-headline-md text-light-on-surface tabular-nums">${pctIn}%</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">Pemasukan</span>
+          </div>
+        </div>
+
+        <div class="flex-1 min-w-0 flex flex-col gap-gutter-sm w-full">
+          <div class="p-2.5 rounded bg-light-primary-container/60 border border-light-primary/25 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: rgb(var(--c-primary));"></span>
+              <span class="font-label text-label-sm text-light-on-primary-container truncate">Masuk (${pctIn}%)</span>
+            </div>
+            <span class="font-label text-label-md text-light-primary tabular-nums shrink-0">${formatCompactRupiah(totals.totalPemasukan)}</span>
+          </div>
+          <div class="p-2.5 rounded bg-light-tertiary-container/60 border border-light-tertiary/25 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: rgb(var(--c-tertiary));"></span>
+              <span class="font-label text-label-sm text-light-on-tertiary-container truncate">Keluar (${pctOut}%)</span>
+            </div>
+            <span class="font-label text-label-md text-light-tertiary tabular-nums shrink-0">${formatCompactRupiah(totals.totalPengeluaran)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-gutter-sm border-t border-light-outline-variant">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Top Kategori (${esc(scopeLabel)})</span>
+        ${topCats.length === 0
+          ? `<p class="font-body text-body-sm text-light-on-surface-variant py-2">Belum ada transaksi pada cakupan ini.</p>`
+          : topCats.map(c => {
+              const pct = Math.max(8, Math.round((c.total / maxCat) * 100));
+              return `
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-body text-body-sm text-light-on-surface truncate">${esc(c.name)}</span>
+                    <span class="font-label text-label-sm ${c.isIn ? 'text-light-primary' : 'text-light-tertiary'} tabular-nums shrink-0">${formatRupiah(c.total)}</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+                    <div class="h-full rounded-full ${c.isIn ? 'bg-light-primary' : 'bg-light-tertiary'}" style="width:${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+      </div>
+    </article>
+  `;
+}
+
+function renderPublicMonthlyTrendChart(allTx) {
+  const monthMap = {};
+  allTx.forEach(tx => {
+    const ym = String(tx.tanggal || '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    if (!monthMap[ym]) monthMap[ym] = { ym, in: 0, out: 0 };
+    const amt = Number(tx.nominal) || 0;
+    if (String(tx.jenis).toLowerCase() === 'pemasukan') monthMap[ym].in += amt;
+    else monthMap[ym].out += amt;
+  });
+
+  const months = Object.values(monthMap)
+    .sort((a, b) => a.ym.localeCompare(b.ym))
+    .slice(-6);
+
+  if (!months.length) return '';
+
+  const shortBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const fmtYmShort = (ym) => {
+    const [y, m] = ym.split('-');
+    return `${shortBulan[parseInt(m, 10) - 1] || m} '${y.slice(2)}`;
+  };
+
+  const rawMax = Math.max(0, ...months.map(m => Math.max(m.in, m.out)));
+  const axisMax = getNiceAxisMax(rawMax);
+
+  const W = 820;
+  const H = 220;
+  const padL = 64;
+  const padR = 16;
+  const padT = 22;
+  const padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const groupW = plotW / months.length;
+  const barW = Math.min(26, groupW * 0.28);
+  const gap = 5;
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(frac => {
+    const y = padT + plotH - frac * plotH;
+    const val = Math.round(axisMax * frac);
+    return `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgb(var(--c-outline-variant))" stroke-dasharray="${frac === 0 ? '' : '3 3'}" stroke-width="1" />
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="rgb(var(--c-on-surface-variant))" font-size="10.5" font-family="Reddit Mono, monospace">${esc(formatCompactRupiah(val))}</text>
+    `;
+  }).join('');
+
+  const bars = months.map((m, i) => {
+    const cx = padL + groupW * (i + 0.5);
+    const hIn = rawMax > 0 ? Math.max(m.in > 0 ? 4 : 0, (m.in / axisMax) * plotH) : 0;
+    const hOut = rawMax > 0 ? Math.max(m.out > 0 ? 4 : 0, (m.out / axisMax) * plotH) : 0;
+    const xIn = cx - gap / 2 - barW;
+    const xOut = cx + gap / 2;
+    const yIn = padT + plotH - hIn;
+    const yOut = padT + plotH - hOut;
+
+    return `
+      <g>
+        <rect x="${xIn.toFixed(1)}" y="${yIn.toFixed(1)}" width="${barW}" height="${hIn.toFixed(1)}" rx="4" fill="rgb(var(--c-primary))" class="transition-opacity hover:opacity-80">
+          <title>${esc(formatMonthLabel(m.ym))} — Pemasukan: +${formatRupiah(m.in)}</title>
+        </rect>
+        ${m.in > 0 ? `<text x="${(xIn + barW / 2).toFixed(1)}" y="${(yIn - 5).toFixed(1)}" text-anchor="middle" fill="rgb(var(--c-primary))" font-size="9.5" font-weight="600" font-family="Commissioner, sans-serif">${esc(formatCompactRupiah(m.in, false))}</text>` : ''}
+        <rect x="${xOut.toFixed(1)}" y="${yOut.toFixed(1)}" width="${barW}" height="${hOut.toFixed(1)}" rx="4" fill="rgb(var(--c-tertiary))" class="transition-opacity hover:opacity-80">
+          <title>${esc(formatMonthLabel(m.ym))} — Pengeluaran: -${formatRupiah(m.out)}</title>
+        </rect>
+        ${m.out > 0 ? `<text x="${(xOut + barW / 2).toFixed(1)}" y="${(yOut - 5).toFixed(1)}" text-anchor="middle" fill="rgb(var(--c-tertiary))" font-size="9.5" font-weight="600" font-family="Commissioner, sans-serif">${esc(formatCompactRupiah(m.out, false))}</text>` : ''}
+        <text x="${cx.toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="rgb(var(--c-on-surface))" font-size="11.5" font-weight="600" font-family="Commissioner, sans-serif">${esc(fmtYmShort(m.ym))}</text>
+      </g>
+    `;
+  }).join('');
+
+  return `
+    <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-0.5">
+          <h3 class="font-headline text-title-md text-light-on-surface">Tren Arus Kas Bulanan (${months.length} Bulan Terakhir)</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Perkembangan pemasukan dan pengeluaran kas tervalidasi dari waktu ke waktu</p>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">
+            <span class="w-3 h-3 rounded-sm inline-block" style="background-color: rgb(var(--c-primary));"></span>
+            Pemasukan
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">
+            <span class="w-3 h-3 rounded-sm inline-block" style="background-color: rgb(var(--c-tertiary));"></span>
+            Pengeluaran
+          </span>
+        </div>
+      </header>
+      <div class="w-full overflow-x-auto">
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[540px] h-auto select-none" role="img" aria-label="Diagram batang tren arus kas bulanan">
+          ${gridLines}
+          ${bars}
+        </svg>
+      </div>
+    </article>
+  `;
+}
+
+function renderPublicChartsSection(periodList) {
+  const isPeriod = STATE.publicChartScope === 'periode';
+  const activeList = isPeriod ? periodList : STATE.transactions;
+  const scopeLabel = isPeriod
+    ? (STATE.publicRecapMode === 'mingguan' ? '7 Hari Terakhir' : formatMonthLabel(STATE.publicMonth))
+    : 'Semua Periode';
+
+  return `
+    <section aria-label="Visualisasi Statistik Kas" class="flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary-container text-light-on-primary-container border border-light-primary/20">
+            <span class="material-symbols-outlined text-[20px]">bar_chart</span>
+          </span>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Visualisasi Statistik Kas</h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Tema: ${esc(getActiveTheme().name)}</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+        ${renderPublicAccountBarChart(activeList, scopeLabel)}
+        ${renderPublicDonutCard(activeList, scopeLabel)}
+      </div>
+
+      ${renderPublicMonthlyTrendChart(STATE.transactions)}
+    </section>
+  `;
 }
 
 function setPublicMode(mode) {
